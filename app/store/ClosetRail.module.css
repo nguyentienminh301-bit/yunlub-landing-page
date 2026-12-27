@@ -1,0 +1,124 @@
+.hero {
+  /* --h: chiều cao món đồ, --w: bề ngang khi quay chính diện, --slot: bề ngang khi treo nghiêng */
+  --h: min(50dvh, 34vw);
+  --w: calc(var(--h) * 690 / 610);
+  --slot: min(calc(var(--w) * 0.4), calc((94vw - var(--w)) / (var(--n) - 1)));
+  position: relative;
+  height: 100dvh;
+  min-height: 520px;
+  overflow: hidden;
+  color: #fff;
+  background-color: #3b2015;
+  background-image:
+    radial-gradient(ellipse 75% 70% at 50% 38%, rgb(255 205 150 / 0.34), transparent 70%),
+    linear-gradient(to bottom, rgb(0 0 0 / 0.45), transparent 22%, transparent 65%, rgb(0 0 0 / 0.5)),
+    url('/rack/wood.webp');
+  background-size: 100% 100%, 100% 100%, auto 100%;
+  background-position: center;
+}
+
+.rod {
+  position: absolute;
+  inset-inline: 0;
+  top: 17dvh;
+  height: 9px;
+  background: linear-gradient(to bottom, #8d8d8d, #f7f7f7 30%, #a5a5a5 60%, #4c4c4c);
+  box-shadow: 0 14px 14px rgb(0 0 0 / 0.4);
+}
+
+.rail {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(17dvh - 5px);
+  display: flex;
+  justify-content: center;
+}
+
+.item {
+  position: relative;
+  flex: none;
+  width: var(--slot);
+  height: var(--h);
+  perspective: 1100px;
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  outline: none;
+}
+.item.active {
+  width: var(--w);
+  z-index: 1;
+}
+.item:focus-visible {
+  outline: 1px solid rgb(255 255 255 / 0.7);
+}
+
+.face {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--w);
+  height: var(--h);
+  margin-left: calc(var(--w) / -2);
+  pointer-events: none;
+  filter: drop-shadow(0 12px 12px rgb(0 0 0 / 0.5));
+}
+.face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.face .fallback {
+  top: 10%;
+  height: 90%;
+}
+
+/* Xoay nối tiếp quanh móc: ảnh nghiêng khép về cạnh mỏng, rồi ảnh chính diện mở ra */
+.side {
+  transform: rotateY(56deg);
+  transition: transform 0.32s 0.16s ease-out, visibility 0s 0.16s;
+}
+.front {
+  transform: rotateY(-90deg);
+  visibility: hidden;
+  transition: transform 0.16s ease-in, visibility 0s 0.16s;
+}
+.active .side {
+  transform: rotateY(90deg);
+  visibility: hidden;
+  transition: transform 0.16s ease-in, visibility 0s 0.16s;
+}
+.active .front {
+  transform: rotateY(0deg);
+  visibility: visible;
+  transition: transform 0.42s 0.16s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.16s;
+}
+
+.controls {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+@media (max-width: 767px) {
+  .hero {
+    --h: min(46dvh, 56vw);
+  }
+  .rod {
+    top: 24dvh;
+  }
+  .rail {
+    top: calc(24dvh - 5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item,
+  .item .face {
+    transition: none;
+  }
+}

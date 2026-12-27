@@ -2,6 +2,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import WardrobeIntro from './WardrobeIntro'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -18,7 +19,9 @@ export default function Home() {
   const router = useRouter()
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 })
   const [isMounted, setIsMounted] = useState(false)
-  const [phase, setPhase] = useState<PagePhase>('COUNTDOWN')
+  const [phase, setPhase] = useState<PagePhase>(() =>
+    Date.now() >= STORE_OPEN_TIME.getTime() ? 'STORE_OPEN' : 'COUNTDOWN'
+  )
 
   // Form Đăng ký IG
   const [igHandle, setIgHandle] = useState('')
@@ -32,13 +35,15 @@ export default function Home() {
 
   // 🛠️ QUẢN LÝ TIME-LINE TỰ ĐỘNG THEO GIỜ HỆ THỐNG
   useEffect(() => {
+    // Store đã mở thì không cần đồng hồ đếm nữa
+    if (phase === 'STORE_OPEN') return
+
     const updateTimelinePhase = () => {
       const now = new Date().getTime()
 
-      // GIAI ĐOẠN 3: Đã qua 23h ngày hôm nay -> Vào thẳng store công khai
+      // GIAI ĐOẠN 3: Đã qua 23h ngày hôm nay -> Hiện tủ đồ, nhấp vào tủ để vào store
       if (now >= STORE_OPEN_TIME.getTime()) {
         setPhase('STORE_OPEN')
-        router.push('/store')
         return { days: 0, hours: 0, minutes: 0, seconds: 0 }
       }
 
@@ -68,7 +73,7 @@ export default function Home() {
     }, 1000)
 
     return () => clearInterval(timer)
-  }, [router])
+  }, [phase])
 
   // 📝 HÀM LƯU INSTAGRAM
   const handleRegister = async (e: React.FormEvent) => {
@@ -130,25 +135,16 @@ export default function Home() {
     }
   }
 
+  // Store đã mở: màn hình khởi đầu là chiếc tủ đồ
+  if (phase === 'STORE_OPEN') {
+    return <WardrobeIntro />
+  }
+
   // Tránh lỗi Hydration nhấp nháy giao diện khi render trên Server
   if (!isMounted) {
     return (
       <main className="min-h-screen bg-black text-white flex items-center justify-center font-mono text-[10px] tracking-widest">
         [ CONNECTING TO YUNLUB GALLERY SYSTEM... ]
-      </main>
-    )
-  }
-
-  // Nếu đã qua 23h hôm nay, hiển thị trạng thái chuyển hướng tối giản tránh lộ form pass
-  if (phase === 'STORE_OPEN') {
-    return (
-      <main className="min-h-screen bg-black text-white flex flex-col items-center justify-center font-mono space-y-2 select-none">
-        <div className="text-[10px] tracking-[0.4em] text-zinc-400 animate-pulse uppercase">
-          [ OPENING THE GALLERY GATE ]
-        </div>
-        <div className="text-[9px] tracking-widest text-zinc-600 uppercase">
-          Redirecting to store...
-        </div>
       </main>
     )
   }

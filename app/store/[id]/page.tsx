@@ -129,9 +129,9 @@ export default function ProductDetailPage() {
             <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="w-full min-h-screen pt-6 md:pt-10 pb-12 flex flex-col items-center justify-center font-mono text-[10px] tracking-widest text-zinc-600 animate-pulse"
+                className="w-full min-h-screen pt-16 md:pt-20 pb-12 flex flex-col items-center justify-center text-xs tracking-[0.05em] text-[#828283] animate-pulse"
             >
-                [ LOADING PRODUCT DETAILS... ]
+                Loading...
             </motion.div>
         )
     }
@@ -141,10 +141,10 @@ export default function ProductDetailPage() {
             <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="w-full min-h-screen pt-6 md:pt-10 pb-12 flex flex-col items-center justify-center space-y-4"
+                className="w-full min-h-screen pt-16 md:pt-20 pb-12 flex flex-col items-center justify-center space-y-4"
             >
-                <p className="font-mono text-[10px] tracking-widest text-zinc-500">[ PRODUCT NOT FOUND ]</p>
-                <Link href="/store" className="text-xs font-black italic underline tracking-widest text-white">BACK TO STORE</Link>
+                <p className="text-xs tracking-[0.05em] text-[#828283]">Product not found</p>
+                <Link href="/store" className="text-xs underline tracking-[0.05em] text-black">BACK TO STORE</Link>
             </motion.div>
         )
     }
@@ -154,7 +154,7 @@ export default function ProductDetailPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.4 }}
-            className="w-full min-h-screen pt-6 md:pt-10 pb-12 md:pb-16 px-4 md:px-8 selection:bg-white selection:text-black overflow-x-hidden"
+            className="w-full min-h-screen pt-16 md:pt-20 pb-12 md:pb-16 px-4 md:px-8 selection:bg-black selection:text-white overflow-x-hidden"
         >
             {/* 🧭 NÚT QUAY LẠI */}
             <motion.div
@@ -165,12 +165,12 @@ export default function ProductDetailPage() {
             >
                 <Link
                     href="/store"
-                    className="group inline-flex items-center space-x-2 text-[11px] font-mono tracking-[0.25em] text-zinc-300 hover:text-white transition-colors duration-300 uppercase"
+                    className="group inline-flex items-center space-x-2 text-xs tracking-[0.05em] text-black hover:text-black transition-colors duration-300 uppercase"
                 >
-                    <span className="text-zinc-500 group-hover:text-white transition-colors duration-300 font-bold">+</span>
+                    <span className="text-[#828283] group-hover:text-black transition-colors duration-300 ">+</span>
                     <span className="relative pb-1">
-                        RETURN TO GALLERY
-                        <span className="absolute left-0 bottom-0 w-0 h-[1px] bg-white transition-all duration-300 group-hover:w-full"></span>
+                        Return to gallery
+                        <span className="absolute left-0 bottom-0 w-0 h-[1px] bg-black transition-all duration-300 group-hover:w-full"></span>
                     </span>
                 </Link>
             </motion.div>
@@ -183,38 +183,38 @@ export default function ProductDetailPage() {
                 className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-16 items-center max-w-6xl mx-auto"
             >
                 {/* 👕 HÌNH ẢNH SẢN PHẨM */}
-                <div className="w-full aspect-square max-w-[90%] mx-auto bg-transparent flex flex-col items-center justify-center relative overflow-hidden">
+                <div className="w-full aspect-square max-w-[90%] mx-auto bg-[#f7f7f7] flex flex-col items-center justify-center relative overflow-hidden">
                     <motion.img
                         whileHover={{ scale: 1.04 }}
                         transition={{ duration: 0.5, ease: "easeOut" }}
                         src={product.image_url || ''}
                         alt={product.description || 'Product Image'}
-                        className="w-full h-full object-contain pt-4 px-4 pb-0 filter drop-shadow-[0_0_35px_rgba(236,72,153,0.55)]"
+                        className="w-full h-full object-contain pt-4 px-4 pb-0"
                     />
                 </div>
 
                 {/* 📋 THÔNG TIN CHI TIẾT SẢN PHẨM */}
                 <div className="flex flex-col space-y-8">
                     <div className="space-y-2">
-                        <span className="text-[9px] font-mono tracking-[0.4em] text-zinc-600 block uppercase">
-                            // CATEGORY: {product.category || 'UNKNOWN'}
+                        <span className="text-xs tracking-[0.05em] text-[#828283] block uppercase">
+                            {product.category || 'UNKNOWN'}
                         </span>
-                        <h1 className="text-2xl md:text-3xl font-black italic tracking-widest uppercase text-white leading-tight">
+                        <h1 className="text-base tracking-[0.05em] uppercase text-black leading-tight">
                             {product.description || 'UNTITLED PRODUCT'}
                         </h1>
-                        <div className="flex items-center space-x-3 font-mono">
-                            <p className="text-lg text-white">VND {safePrice.toLocaleString()}</p>
+                        <div className="flex items-center space-x-3 ">
+                            <p className="text-black">{safePrice.toLocaleString('en-US')}₫</p>
                         </div>
                     </div>
 
                     {/* 📏 4. CHỌN KÍCH CỠ RENDER THEO DATABASE */}
                     <div className="space-y-3">
                         <div className="flex justify-between items-center max-w-xs">
-                            <label className="text-[9px] font-mono tracking-widest text-zinc-500 uppercase block">SELECT SIZE:</label>
+                            <label className="text-xs tracking-[0.05em] text-[#828283] uppercase block">SELECT SIZE:</label>
                             <button 
                                 type="button"
                                 onClick={() => setIsOpenSizeChart(true)}
-                                className="px-3 py-1 border border-zinc-800 text-[10px] font-mono font-bold tracking-widest text-zinc-400 bg-black hover:bg-white hover:text-black hover:border-white transition-all duration-200 focus:outline-none uppercase"
+                                className="px-3 py-1 border border-[#e5e5e5] text-xs tracking-[0.05em] text-[#555] bg-white hover:bg-black hover:text-white hover:border-black transition-all duration-200 focus:outline-none uppercase"
                             >
                                 SIZE CHART
                             </button>
@@ -236,17 +236,17 @@ export default function ProductDetailPage() {
                                                 key={variant.id}
                                                 type="button"
                                                 onClick={() => setSelectedSize(variant.size)}
-                                                className={`py-2.5 border text-[11px] font-mono transition-all relative ${
+                                                className={`py-2.5 border text-xs transition-all relative ${
                                                     isSelected
-                                                        ? 'bg-white text-black border-white font-bold'
+                                                        ? 'bg-black text-white border-black '
                                                         : hasStock
-                                                        ? 'bg-black text-white border-zinc-800 hover:border-zinc-500'
-                                                        : 'bg-zinc-950 text-zinc-600 border-zinc-900 line-through cursor-not-allowed'
+                                                        ? 'bg-white text-black border-[#e5e5e5] hover:border-black'
+                                                        : 'bg-white text-[#828283] border-[#e5e5e5] line-through cursor-not-allowed'
                                                 }`}
                                             >
                                                 {variant.size}
                                                 {!hasStock && (
-                                                    <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 text-[6px] text-red-500/80 font-bold font-sans scale-90">
+                                                    <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 text-[6px] text-red-500/80 ">
                                                         SOLD
                                                     </span>
                                                 )}
@@ -254,59 +254,59 @@ export default function ProductDetailPage() {
                                         )
                                     })
                             ) : (
-                                <p className="text-[9px] font-mono text-zinc-600 col-span-4">[ NO SIZES DISPLAYED ]</p>
+                                <p className="text-xs text-[#828283] col-span-4">[ NO SIZES DISPLAYED ]</p>
                             )}
                         </div>
                     </div>
 
                     {/* Khối Chi tiết & Bảo quản */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-sm pt-4 border-t border-zinc-900 font-mono text-[10px] tracking-wider text-zinc-400 leading-relaxed">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-sm pt-4 border-t border-[#e5e5e5] text-xs tracking-[0.05em] text-[#555] leading-relaxed">
                         <div className="space-y-2">
-                            <p className="text-white font-bold text-[9px] tracking-widest uppercase">// PRODUCT DETAILS</p>
+                            <p className="text-black text-xs tracking-[0.05em] uppercase">PRODUCT DETAILS</p>
                             <ul className="space-y-1 list-none pl-0">
-                                <li className="flex items-start"><span className="text-zinc-600 mr-1.5">•</span> VẢI MESH HAI LỚP DÀY DẶN.</li>
-                                <li className="flex items-start"><span className="text-zinc-600 mr-1.5">•</span> KẾT CẤU LƯỚI THOÁNG KHÍ.</li>
-                                <li className="flex items-start"><span className="text-zinc-600 mr-1.5">•</span> TÚI HAI BÊN SÂU VÀ TIỆN DỤNG.</li>
+                                <li className="flex items-start"><span className="text-[#828283] mr-1.5">•</span> VẢI MESH HAI LỚP DÀY DẶN.</li>
+                                <li className="flex items-start"><span className="text-[#828283] mr-1.5">•</span> KẾT CẤU LƯỚI THOÁNG KHÍ.</li>
+                                <li className="flex items-start"><span className="text-[#828283] mr-1.5">•</span> TÚI HAI BÊN SÂU VÀ TIỆN DỤNG.</li>
                             </ul>
                         </div>
 
                         <div className="space-y-2">
-                            <p className="text-white font-bold text-[9px] tracking-widest uppercase">// CARE INSTRUCTIONS</p>
+                            <p className="text-black text-xs tracking-[0.05em] uppercase">CARE INSTRUCTIONS</p>
                             <ul className="space-y-1 list-none pl-0">
-                                <li className="flex items-start"><span className="text-zinc-600 mr-1.5">•</span> GIẠT LẠNH.</li>
-                                <li className="flex items-start"><span className="text-zinc-600 mr-1.5">•</span> KHÔNG TẨY.</li>
-                                <li className="flex items-start"><span className="text-zinc-600 mr-1.5">•</span> PHƠI TỰ NHIÊN.</li>
+                                <li className="flex items-start"><span className="text-[#828283] mr-1.5">•</span> GIẠT LẠNH.</li>
+                                <li className="flex items-start"><span className="text-[#828283] mr-1.5">•</span> KHÔNG TẨY.</li>
+                                <li className="flex items-start"><span className="text-[#828283] mr-1.5">•</span> PHƠI TỰ NHIÊN.</li>
                             </ul>
                         </div>
                     </div>
 
                     {/* 🔢 5. SỐ LƯỢNG MUA (BỊ GIỚI HẠN BỞI MAX STOCK TRONG DB) */}
-                    <div className="space-y-3 pt-2 border-t border-zinc-900">
+                    <div className="space-y-3 pt-2 border-t border-[#e5e5e5]">
                         <div className="flex justify-between items-center max-w-xs">
-                            <label className="text-[9px] font-mono tracking-widest text-zinc-500 uppercase block">QUANTITY:</label>
+                            <label className="text-xs tracking-[0.05em] text-[#828283] uppercase block">QUANTITY:</label>
                             {product && (
-                                <span className="text-[9px] font-mono text-zinc-600 uppercase">
+                                <span className="text-xs text-[#828283] uppercase">
                                     {/* [ STOCK: {maxStockAvailable} PIECES ] */}
                                 </span>
                             )}
                         </div>
-                        <div className="flex items-center border border-zinc-800 w-32 bg-black">
+                        <div className="flex items-center border border-[#e5e5e5] w-32 bg-white">
                             <button
                                 type="button"
                                 onClick={() => setQuantity(q => Math.max(1, q - 1))}
                                 disabled={isSelectedSizeOutOfStock}
-                                className="w-10 py-2 text-xs font-mono text-zinc-400 hover:text-white border-r border-zinc-900 focus:outline-none disabled:opacity-30 disabled:cursor-not-allowed"
+                                className="w-10 py-2 text-xs text-[#555] hover:text-black border-r border-[#e5e5e5] focus:outline-none disabled:opacity-30 disabled:cursor-not-allowed"
                             >
                                 -
                             </button>
-                            <span className="flex-1 text-center font-mono text-xs text-white">
+                            <span className="flex-1 text-center text-xs text-black">
                                 {quantity}
                             </span>
                             <button
                                 type="button"
                                 onClick={() => setQuantity(q => Math.min(maxStockAvailable, q + 1))}
                                 disabled={isSelectedSizeOutOfStock || quantity >= maxStockAvailable}
-                                className="w-10 py-2 text-xs font-mono text-zinc-400 hover:text-white border-l border-zinc-900 focus:outline-none disabled:opacity-30 disabled:cursor-not-allowed"
+                                className="w-10 py-2 text-xs text-[#555] hover:text-black border-l border-[#e5e5e5] focus:outline-none disabled:opacity-30 disabled:cursor-not-allowed"
                             >
                                 +
                             </button>
@@ -320,10 +320,10 @@ export default function ProductDetailPage() {
                             type="button"
                             disabled={isSelectedSizeOutOfStock}
                             onClick={handleLocalAddToCart}
-                            className={`w-full max-w-sm py-4 text-[11px] font-black italic tracking-widest uppercase transition-colors duration-300 mt-2 ${
+                            className={`w-full max-w-sm py-4 text-xs tracking-[0.05em] uppercase transition-colors duration-300 mt-2 ${
                                 isSelectedSizeOutOfStock
-                                    ? 'bg-zinc-900 text-zinc-600 cursor-not-allowed line-through'
-                                    : 'bg-white text-black hover:bg-zinc-200'
+                                    ? 'bg-[#f2f2f2] text-[#828283] cursor-not-allowed line-through'
+                                    : 'bg-black text-white hover:bg-[#333]'
                             }`}
                         >
                             {isSelectedSizeOutOfStock 
@@ -343,7 +343,7 @@ export default function ProductDetailPage() {
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         onClick={() => setIsOpenSizeChart(false)}
-                        className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 selection:bg-white selection:text-black"
+                        className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 selection:bg-black selection:text-white"
                     >
                         <motion.div 
                             initial={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -351,56 +351,56 @@ export default function ProductDetailPage() {
                             exit={{ opacity: 0, scale: 0.95, y: 20 }}
                             transition={{ type: "spring", duration: 0.5 }}
                             onClick={(e) => e.stopPropagation()}
-                            className="bg-zinc-950 border border-zinc-800 w-full max-w-2xl p-6 md:p-8 space-y-6 relative text-white font-mono text-xs tracking-wider"
+                            className="bg-white border border-[#e5e5e5] w-full max-w-2xl p-6 md:p-8 space-y-6 relative text-black text-xs tracking-[0.05em]"
                         >
                             <button 
                                 onClick={() => setIsOpenSizeChart(false)}
-                                className="absolute top-4 right-4 text-zinc-500 hover:text-white font-bold text-sm focus:outline-none"
+                                className="absolute top-4 right-4 text-[#828283] hover:text-black text-sm focus:outline-none"
                             >
                                 [ X ]
                             </button>
 
-                            <div className="border-b border-zinc-900 pb-2">
-                                <h3 className="text-sm font-black tracking-[0.2em] uppercase">// PRODUCT SIZE SPECIFICATIONS</h3>
+                            <div className="border-b border-[#e5e5e5] pb-2">
+                                <h3 className="text-sm tracking-[0.05em] uppercase">PRODUCT SIZE SPECIFICATIONS</h3>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div className="space-y-2">
-                                    <p className="text-[10px] text-zinc-500 font-bold uppercase">// CLOTHING MEASUREMENTS (cm)</p>
-                                    <div className="border border-zinc-900 overflow-hidden">
+                                    <p className="text-xs text-[#828283] uppercase">CLOTHING MEASUREMENTS (cm)</p>
+                                    <div className="border border-[#e5e5e5] overflow-hidden">
                                         <table className="w-full text-left border-collapse">
                                             <thead>
-                                                <tr className="border-b border-zinc-900 bg-zinc-900/40 text-[10px] text-zinc-400">
-                                                    <th className="p-2 font-bold">SIZE</th>
-                                                    <th className="p-2 font-bold">WIDTH</th>
-                                                    <th className="p-2 font-bold">LENGTH</th>
-                                                    <th className="p-2 font-bold">BOTTOM</th>
+                                                <tr className="border-b border-[#e5e5e5] bg-[#f7f7f7] text-xs text-[#555]">
+                                                    <th className="p-2 ">SIZE</th>
+                                                    <th className="p-2 ">WIDTH</th>
+                                                    <th className="p-2 ">LENGTH</th>
+                                                    <th className="p-2 ">BOTTOM</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                <tr className="border-b border-zinc-900 hover:bg-zinc-900/20">
-                                                    <td className="p-2 font-bold text-white">M</td>
-                                                    <td className="p-2 text-zinc-300">33 - 50</td>
-                                                    <td className="p-2 text-zinc-300">46</td>
-                                                    <td className="p-2 text-zinc-300">31</td>
+                                                <tr className="border-b border-[#e5e5e5] hover:bg-[#f7f7f7]">
+                                                    <td className="p-2 text-black">M</td>
+                                                    <td className="p-2 text-black">33 - 50</td>
+                                                    <td className="p-2 text-black">46</td>
+                                                    <td className="p-2 text-black">31</td>
                                                 </tr>
-                                                <tr className="border-b border-zinc-900 hover:bg-zinc-900/20">
-                                                    <td className="p-2 font-bold text-white">L</td>
-                                                    <td className="p-2 text-zinc-300">35 - 52</td>
-                                                    <td className="p-2 text-zinc-300">48</td>
-                                                    <td className="p-2 text-zinc-300">33</td>
+                                                <tr className="border-b border-[#e5e5e5] hover:bg-[#f7f7f7]">
+                                                    <td className="p-2 text-black">L</td>
+                                                    <td className="p-2 text-black">35 - 52</td>
+                                                    <td className="p-2 text-black">48</td>
+                                                    <td className="p-2 text-black">33</td>
                                                 </tr>
-                                                <tr className="border-b border-zinc-900 hover:bg-zinc-900/20">
-                                                    <td className="p-2 font-bold text-white">XL</td>
-                                                    <td className="p-2 text-zinc-300">37 - 54</td>
-                                                    <td className="p-2 text-zinc-300">50</td>
-                                                    <td className="p-2 text-zinc-300">35</td>
+                                                <tr className="border-b border-[#e5e5e5] hover:bg-[#f7f7f7]">
+                                                    <td className="p-2 text-black">XL</td>
+                                                    <td className="p-2 text-black">37 - 54</td>
+                                                    <td className="p-2 text-black">50</td>
+                                                    <td className="p-2 text-black">35</td>
                                                 </tr>
-                                                <tr className="hover:bg-zinc-900/20">
-                                                    <td className="p-2 font-bold text-white">XXL</td>
-                                                    <td className="p-2 text-zinc-300">39 - 56</td>
-                                                    <td className="p-2 text-zinc-300">52</td>
-                                                    <td className="p-2 text-zinc-300">37</td>
+                                                <tr className="hover:bg-[#f7f7f7]">
+                                                    <td className="p-2 text-black">XXL</td>
+                                                    <td className="p-2 text-black">39 - 56</td>
+                                                    <td className="p-2 text-black">52</td>
+                                                    <td className="p-2 text-black">37</td>
                                                 </tr>
                                             </tbody>
                                         </table>
@@ -408,36 +408,36 @@ export default function ProductDetailPage() {
                                 </div>
 
                                 <div className="space-y-2">
-                                    <p className="text-[10px] text-zinc-500 font-bold uppercase">// BODY RECOMMENDATIONS</p>
-                                    <div className="border border-zinc-900 overflow-hidden">
+                                    <p className="text-xs text-[#828283] uppercase">BODY RECOMMENDATIONS</p>
+                                    <div className="border border-[#e5e5e5] overflow-hidden">
                                         <table className="w-full text-left border-collapse">
                                             <thead>
-                                                <tr className="border-b border-zinc-900 bg-zinc-900/40 text-[10px] text-zinc-400">
-                                                    <th className="p-2 font-bold">SIZE</th>
-                                                    <th className="p-2 font-bold">HEIGHT (cm)</th>
-                                                    <th className="p-2 font-bold">WEIGHT (kg)</th>
+                                                <tr className="border-b border-[#e5e5e5] bg-[#f7f7f7] text-xs text-[#555]">
+                                                    <th className="p-2 ">SIZE</th>
+                                                    <th className="p-2 ">HEIGHT (cm)</th>
+                                                    <th className="p-2 ">WEIGHT (kg)</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                <tr className="border-b border-zinc-900 hover:bg-zinc-900/20">
-                                                    <td className="p-2 font-bold text-white">M</td>
-                                                    <td className="p-2 text-zinc-300">163 - 169</td>
-                                                    <td className="p-2 text-zinc-300">55 - 64</td>
+                                                <tr className="border-b border-[#e5e5e5] hover:bg-[#f7f7f7]">
+                                                    <td className="p-2 text-black">M</td>
+                                                    <td className="p-2 text-black">163 - 169</td>
+                                                    <td className="p-2 text-black">55 - 64</td>
                                                 </tr>
-                                                <tr className="border-b border-zinc-900 hover:bg-zinc-900/20">
-                                                    <td className="p-2 font-bold text-white">L</td>
-                                                    <td className="p-2 text-zinc-300">170 - 176</td>
-                                                    <td className="p-2 text-zinc-300">65 - 74</td>
+                                                <tr className="border-b border-[#e5e5e5] hover:bg-[#f7f7f7]">
+                                                    <td className="p-2 text-black">L</td>
+                                                    <td className="p-2 text-black">170 - 176</td>
+                                                    <td className="p-2 text-black">65 - 74</td>
                                                 </tr>
-                                                <tr className="border-b border-zinc-900 hover:bg-zinc-900/20">
-                                                    <td className="p-2 font-bold text-white">XL</td>
-                                                    <td className="p-2 text-zinc-300">177 - 183</td>
-                                                    <td className="p-2 text-zinc-300">75 - 84</td>
+                                                <tr className="border-b border-[#e5e5e5] hover:bg-[#f7f7f7]">
+                                                    <td className="p-2 text-black">XL</td>
+                                                    <td className="p-2 text-black">177 - 183</td>
+                                                    <td className="p-2 text-black">75 - 84</td>
                                                 </tr>
-                                                <tr className="hover:bg-zinc-900/20">
-                                                    <td className="p-2 font-bold text-white">XXL</td>
-                                                    <td className="p-2 text-zinc-300">184 - 190</td>
-                                                    <td className="p-2 text-zinc-300">85 - 95</td>
+                                                <tr className="hover:bg-[#f7f7f7]">
+                                                    <td className="p-2 text-black">XXL</td>
+                                                    <td className="p-2 text-black">184 - 190</td>
+                                                    <td className="p-2 text-black">85 - 95</td>
                                                 </tr>
                                             </tbody>
                                         </table>
@@ -445,20 +445,20 @@ export default function ProductDetailPage() {
                                 </div>
                             </div>
 
-                            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-zinc-900">
-                                <div className="w-32 h-32 flex-shrink-0 bg-zinc-900/30 p-2 border border-zinc-900 rounded">
+                            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-[#e5e5e5]">
+                                <div className="w-32 h-32 flex-shrink-0 bg-[#f7f7f7] p-2 border border-[#e5e5e5] rounded">
                                     <svg viewBox="0 0 100 100" className="w-full h-full stroke-zinc-500 fill-none stroke-1">
                                         <path d="M 25,25 Q 50,28 75,25 L 72,32 Q 50,35 28,32 Z" className="stroke-zinc-400" />
                                         <path d="M 25,25 L 15,80 L 45,85 L 50,60 L 55,85 L 85,80 L 75,25" />
                                         <path d="M 15,80 Q 30,82 45,85 M 55,85 Q 70,82 85,80" className="stroke-zinc-600 stroke-dashed" />
-                                        <text x="50" y="21" textAnchor="middle" className="fill-zinc-500 text-[6px] font-sans">WIDTH</text>
-                                        <text x="86" y="55" textAnchor="middle" className="fill-zinc-500 text-[6px] font-sans" transform="rotate(78, 86, 55)">LENGTH</text>
-                                        <text x="30" y="93" textAnchor="middle" className="fill-zinc-500 text-[6px] font-sans">BOTTOM</text>
+                                        <text x="50" y="21" textAnchor="middle" className="fill-[#828283] text-[6px] ">WIDTH</text>
+                                        <text x="86" y="55" textAnchor="middle" className="fill-[#828283] text-[6px] " transform="rotate(78, 86, 55)">LENGTH</text>
+                                        <text x="30" y="93" textAnchor="middle" className="fill-[#828283] text-[6px] ">BOTTOM</text>
                                         <path d="M 25,15 L 75,15 M 25,15 L 29,12 M 25,15 L 29,18 M 75,15 L 71,12 M 75,15 L 71,18" className="stroke-zinc-600" />
                                     </svg>
                                 </div>
-                                <div className="flex-1 text-[10px] text-zinc-500 space-y-1">
-                                    <p className="text-zinc-400 font-bold">* NOTE:</p>
+                                <div className="flex-1 text-xs text-[#828283] space-y-1">
+                                    <p className="text-[#555] ">* NOTE:</p>
                                     <p>Bảng size mang tính chất tham khảo dựa trên form dáng tiêu chuẩn.</p>
                                     <p>Vui lòng liên hệ trực tiếp với shop để được hỗ trợ tư vấn số đo chính xác nhất theo trạng thái cơ thể của bạn.</p>
                                 </div>
