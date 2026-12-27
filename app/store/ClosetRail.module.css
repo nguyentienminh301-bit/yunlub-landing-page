@@ -6,7 +6,7 @@
   position: relative;
   height: 100dvh;
   min-height: 520px;
-  overflow: hidden;
+  overflow: clip;
   color: #fff;
   background-color: #3b2015;
   background-image:
@@ -43,8 +43,11 @@
   transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   outline: none;
 }
-.item.active {
+/* Chừa sẵn chỗ cho món ở giữa ngay từ lúc trượt vào, để mỗi món dừng đúng vị trí cuối */
+.item.wide {
   width: var(--w);
+}
+.item.active {
   z-index: 1;
 }
 .item:focus-visible {
@@ -58,6 +61,7 @@
   width: var(--w);
   height: var(--h);
   margin-left: calc(var(--w) / -2);
+  transform-origin: 50% 0;
   pointer-events: none;
   filter: drop-shadow(0 12px 12px rgb(0 0 0 / 0.5));
 }
@@ -71,6 +75,45 @@
 .face .fallback {
   top: 10%;
   height: 90%;
+}
+
+/* Vào trang: từng món trượt dọc sào từ phải sang trái, món đầu tiên dừng ở ngoài cùng bên trái */
+.loading {
+  visibility: hidden;
+}
+.entering {
+  pointer-events: none;
+}
+.entering .item,
+.settled .item {
+  animation: slide-in 1s calc(var(--i) * 0.16s) cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.entering .face,
+.settled .face {
+  animation: swing 1.5s calc(var(--i) * 0.16s) ease-out backwards;
+}
+@keyframes slide-in {
+  from {
+    translate: 100vw;
+  }
+}
+/* Thân đồ bị kéo trễ theo móc rồi đung đưa đến khi đứng yên */
+@keyframes swing {
+  0% {
+    rotate: -12deg;
+  }
+  35% {
+    rotate: 6deg;
+  }
+  60% {
+    rotate: -3deg;
+  }
+  80% {
+    rotate: 1deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
 }
 
 /* Xoay nối tiếp quanh móc: ảnh nghiêng khép về cạnh mỏng, rồi ảnh chính diện mở ra */
@@ -120,5 +163,11 @@
   .item,
   .item .face {
     transition: none;
+  }
+  /* Vẫn cần animationend để chuyển sang settled */
+  .rail .item,
+  .rail .face {
+    animation-duration: 1ms;
+    animation-delay: 0s;
   }
 }

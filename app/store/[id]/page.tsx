@@ -1,472 +1,226 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { useParams } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useParams } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
 import { useCart } from '../../CartProvider'
-import { motion, AnimatePresence } from 'framer-motion'
+import { formatPrice, RACK_IMAGES, type Product } from '../catalog'
+import RecommendedProducts from './RecommendedProducts'
+import SizeGuide from './SizeGuide'
 
-// --- 1. Định nghĩa Interface cho Variant & Product ---
-interface ProductVariant {
-    id: number
-    size: string
-    stock: number
+interface ProductDetail extends Product {
+  product_variants: { id: number; size: string; stock: number }[]
 }
 
-interface ProductFromSupabase {
-    id: number
-    price: number
-    image_url: string
-    description: string
-    category: string
-    product_variants: ProductVariant[] // Thêm mảng chứa các size liên kết
+const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
+
+const TABS = [
+  {
+    label: 'Product information',
+    content: (
+      <>
+        <ul className="list-disc pl-3.5">
+          <li>Vải mesh hai lớp dày dặn</li>
+          <li>Kết cấu lưới thoáng khí</li>
+          <li>Túi hai bên sâu và tiện dụng</li>
+        </ul>
+        <p className="mt-5">Giặt lạnh. Không tẩy. Phơi tự nhiên.</p>
+      </>
+    ),
+  },
+  {
+    label: 'Shipping & returns',
+    content: (
+      <>
+        <p>Thanh toán khi nhận hàng (COD) hoặc chuyển khoản ngân hàng.</p>
+        <p className="mt-5">
+          Cần hỗ trợ về giao hàng hoặc đổi trả, vui lòng nhắn{' '}
+          <a
+            href="https://www.instagram.com/yunlubgallery/"
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-2 hover:opacity-60"
+          >
+            Instagram Yunlub Gallery
+          </a>
+          .
+        </p>
+      </>
+    ),
+  },
+]
+
+function ProductInfo({ product }: { product: ProductDetail }) {
+  const { addToCart } = useCart()
+  const [selectedSize, setSelectedSize] = useState<string | null>(null)
+  const [needsSize, setNeedsSize] = useState(false)
+  const [activeTab, setActiveTab] = useState(0)
+
+  const variants = [...product.product_variants].sort(
+    (a, b) => SIZE_ORDER.indexOf(a.size) - SIZE_ORDER.indexOf(b.size)
+  )
+  const soldOut = variants.every((v) => v.stock <= 0)
+
+  const handleAddToCart = () => {
+    if (!selectedSize) {
+      setNeedsSize(true)
+      return
+    }
+    addToCart({
+      id: String(product.id),
+      name: (product.description || 'PRODUCT').toUpperCase(),
+      price: `VND ${product.price.toLocaleString()}`,
+      priceNumber: product.price,
+      image: product.image_url || '',
+      size: selectedSize,
+      quantity: 1,
+    })
+  }
+
+  return (
+    <div className="px-4 pt-7 pb-14 md:px-7 md:py-10 md:flex md:items-center">
+      <div className="w-full md:max-w-[312px]">
+        <div className="flex justify-between gap-4">
+          <h1 className="uppercase">{product.description}</h1>
+          <p>{formatPrice(product.price)}</p>
+        </div>
+        <p className="text-[#828283]">{product.category}</p>
+
+        <div className="mt-4 flex items-start justify-between gap-4">
+          <div role="group" aria-label="Size" className="-ml-1 flex flex-wrap gap-1">
+            {variants.map(({ id, size, stock }) => (
+              <button
+                key={id}
+                type="button"
+                disabled={stock <= 0}
+                aria-pressed={selectedSize === size}
+                onClick={() => {
+                  setSelectedSize(size)
+                  setNeedsSize(false)
+                }}
+                className={`min-w-9 md:min-w-7 px-1 py-1 md:py-0.5 text-center disabled:text-[#bdbdbd] disabled:line-through enabled:hover:bg-[#f2f2f2] ${
+                  selectedSize === size ? 'bg-[#f2f2f2]' : ''
+                }`}
+              >
+                {size}
+              </button>
+            ))}
+          </div>
+          <div className="py-1 md:py-0.5">
+            <SizeGuide />
+          </div>
+        </div>
+
+        <button
+          type="button"
+          disabled={soldOut}
+          onClick={handleAddToCart}
+          className="mt-6 w-full h-11 md:h-[38px] flex items-center justify-center gap-2 bg-black text-white uppercase tracking-[0.05em] enabled:hover:bg-[#333] disabled:bg-[#f2f2f2] disabled:text-[#828283]"
+        >
+          {!soldOut && (
+            <svg viewBox="0 0 14 16" aria-hidden="true" className="h-3.5 md:h-3 fill-none stroke-current">
+              <path d="M.5 4.5h13v11H.5zM4 6.5V3.4a3 3 0 0 1 6 0v3.1" />
+            </svg>
+          )}
+          {soldOut ? 'Out of stock' : selectedSize ? 'Add to cart' : 'Select options'}
+        </button>
+        <p role="status" className="mt-2 min-h-4 text-center">
+          {needsSize && 'Vui lòng chọn size'}
+        </p>
+
+        <div role="tablist" className="mt-5 flex gap-3 md:gap-2">
+          {TABS.map((tab, i) => (
+            <button
+              key={tab.label}
+              type="button"
+              role="tab"
+              id={`tab-${i}`}
+              aria-selected={activeTab === i}
+              aria-controls="tab-panel"
+              onClick={() => setActiveTab(i)}
+              className={`pb-1 border-b uppercase tracking-[0.03em] ${
+                activeTab === i ? 'border-black' : 'border-transparent hover:opacity-60'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <div role="tabpanel" id="tab-panel" aria-labelledby={`tab-${activeTab}`} className="mt-5 min-h-28">
+          {TABS[activeTab].content}
+        </div>
+      </div>
+    </div>
+  )
 }
 
 export default function ProductDetailPage() {
-    const params = useParams()
-    const rawId = Array.isArray(params?.id) ? params.id[0] : params?.id
+  const { id } = useParams<{ id: string }>()
+  const [products, setProducts] = useState<ProductDetail[]>([])
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
 
-    const { addToCart } = useCart()
-
-    const [product, setProduct] = useState<ProductFromSupabase | null>(null)
-    const [selectedSize, setSelectedSize] = useState('M')
-    const [quantity, setQuantity] = useState(1)
-    const [isLoading, setIsLoading] = useState(true)
-
-    // --- State ẩn/hiện Size Chart ---
-    const [isOpenSizeChart, setIsOpenSizeChart] = useState(false)
-
-    // --- 2. Tìm thông tin Kho của Size đang chọn hiện tại ---
-    const currentVariant = product?.product_variants?.find(v => v.size === selectedSize)
-    const maxStockAvailable = currentVariant ? currentVariant.stock : 0
-    const isSelectedSizeOutOfStock = maxStockAvailable === 0
-
-    // Tự động điều chỉnh số lượng (quantity) khi đổi Size
-    useEffect(() => {
-        if (maxStockAvailable === 0) {
-            setQuantity(0)
-        } else {
-            setQuantity(1)
-        }
-    }, [selectedSize, maxStockAvailable])
-
-    useEffect(() => {
-        if (!rawId) return
-
-        const fetchProductDetail = async () => {
-            try {
-                setIsLoading(true)
-                const productId = Number(rawId)
-
-                // --- 3. Thay đổi câu lệnh .select('*') thành Join bảng product_variants ---
-                const { data, error } = await supabase
-                    .from('products')
-                    .select(`
-                        id,
-                        price,
-                        image_url,
-                        description,
-                        category,
-                        product_variants (
-                            id,
-                            size,
-                            stock
-                        )
-                    `)
-                    .eq('id', productId)
-                    .single()
-
-                if (error) {
-                    console.error("❌ Lỗi từ Supabase:", error.message, error.details)
-                    throw error
-                }
-
-                if (data) {
-                    setProduct(data as ProductFromSupabase)
-                    
-                    // Thao tác thông minh: Tự động chọn size đầu tiên còn hàng để trải nghiệm mượt mà hơn
-                    const firstAvailableVariant = data.product_variants?.find((v: any) => v.stock > 0)
-                    if (firstAvailableVariant) {
-                        setSelectedSize(firstAvailableVariant.size)
-                    } else if (data.product_variants && data.product_variants.length > 0) {
-                        setSelectedSize(data.product_variants[0].size)
-                    }
-                }
-            } catch (err) {
-                console.error('Lỗi khi tải chi tiết sản phẩm:', err)
-            } finally {
-                setIsLoading(false)
-            }
-        }
-        fetchProductDetail()
-    }, [rawId])
-
-    const safePrice = product?.price || 0
-    const displayedPrice = safePrice
-
-    const handleLocalAddToCart = async () => {
-        if (!product) return
-        
-        // Chặn người dùng cố tình thêm khi hết hàng
-        if (isSelectedSizeOutOfStock || quantity === 0) {
-            return
-        }
-
-        addToCart({
-            id: String(product.id),
-            name: (product.description || 'PRODUCT').toUpperCase(),
-            price: `VND ${displayedPrice.toLocaleString()}`,
-            priceNumber: displayedPrice,
-            image: product.image_url || '',
-            size: selectedSize,
-            quantity: quantity,
-        })
+  // Tải cả danh sách để dùng luôn cho mục Recommended products
+  useEffect(() => {
+    const fetchProducts = async () => {
+      const { data, error } = await supabase
+        .from('products')
+        .select('id, price, image_url, description, category, product_variants(id, size, stock)')
+        .order('id')
+      if (error) {
+        console.error('Lỗi khi tải chi tiết sản phẩm:', error)
+        setStatus('error')
+        return
+      }
+      setProducts(data ?? [])
+      setStatus('ready')
     }
+    fetchProducts()
+  }, [])
 
-    if (isLoading) {
-        return (
-            <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="w-full min-h-screen pt-16 md:pt-20 pb-12 flex flex-col items-center justify-center text-xs tracking-[0.05em] text-[#828283] animate-pulse"
-            >
-                Loading...
-            </motion.div>
-        )
-    }
-
-    if (!product) {
-        return (
-            <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="w-full min-h-screen pt-16 md:pt-20 pb-12 flex flex-col items-center justify-center space-y-4"
-            >
-                <p className="text-xs tracking-[0.05em] text-[#828283]">Product not found</p>
-                <Link href="/store" className="text-xs underline tracking-[0.05em] text-black">BACK TO STORE</Link>
-            </motion.div>
-        )
-    }
-
+  if (status === 'loading') {
     return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.4 }}
-            className="w-full min-h-screen pt-16 md:pt-20 pb-12 md:pb-16 px-4 md:px-8 selection:bg-black selection:text-white overflow-x-hidden"
-        >
-            {/* 🧭 NÚT QUAY LẠI */}
-            <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.1 }}
-                className="mb-12 md:mb-16"
-            >
-                <Link
-                    href="/store"
-                    className="group inline-flex items-center space-x-2 text-xs tracking-[0.05em] text-black hover:text-black transition-colors duration-300 uppercase"
-                >
-                    <span className="text-[#828283] group-hover:text-black transition-colors duration-300 ">+</span>
-                    <span className="relative pb-1">
-                        Return to gallery
-                        <span className="absolute left-0 bottom-0 w-0 h-[1px] bg-black transition-all duration-300 group-hover:w-full"></span>
-                    </span>
-                </Link>
-            </motion.div>
-
-            {/* KHUNG LƯỚI SẢN PHẨM */}
-            <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.2 }}
-                className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-16 items-center max-w-6xl mx-auto"
-            >
-                {/* 👕 HÌNH ẢNH SẢN PHẨM */}
-                <div className="w-full aspect-square max-w-[90%] mx-auto bg-[#f7f7f7] flex flex-col items-center justify-center relative overflow-hidden">
-                    <motion.img
-                        whileHover={{ scale: 1.04 }}
-                        transition={{ duration: 0.5, ease: "easeOut" }}
-                        src={product.image_url || ''}
-                        alt={product.description || 'Product Image'}
-                        className="w-full h-full object-contain pt-4 px-4 pb-0"
-                    />
-                </div>
-
-                {/* 📋 THÔNG TIN CHI TIẾT SẢN PHẨM */}
-                <div className="flex flex-col space-y-8">
-                    <div className="space-y-2">
-                        <span className="text-xs tracking-[0.05em] text-[#828283] block uppercase">
-                            {product.category || 'UNKNOWN'}
-                        </span>
-                        <h1 className="text-base tracking-[0.05em] uppercase text-black leading-tight">
-                            {product.description || 'UNTITLED PRODUCT'}
-                        </h1>
-                        <div className="flex items-center space-x-3 ">
-                            <p className="text-black">{safePrice.toLocaleString('en-US')}₫</p>
-                        </div>
-                    </div>
-
-                    {/* 📏 4. CHỌN KÍCH CỠ RENDER THEO DATABASE */}
-                    <div className="space-y-3">
-                        <div className="flex justify-between items-center max-w-xs">
-                            <label className="text-xs tracking-[0.05em] text-[#828283] uppercase block">SELECT SIZE:</label>
-                            <button 
-                                type="button"
-                                onClick={() => setIsOpenSizeChart(true)}
-                                className="px-3 py-1 border border-[#e5e5e5] text-xs tracking-[0.05em] text-[#555] bg-white hover:bg-black hover:text-white hover:border-black transition-all duration-200 focus:outline-none uppercase"
-                            >
-                                SIZE CHART
-                            </button>
-                        </div>
-                        <div className="grid grid-cols-4 gap-2 max-w-xs">
-                            {product.product_variants && product.product_variants.length > 0 ? (
-                                product.product_variants
-                                    // Sắp xếp các size theo thứ tự chuẩn thời trang cho trực quan
-                                    .sort((a, b) => {
-                                        const sizeOrder = ['M', 'L', 'XL', 'XXL'];
-                                        return sizeOrder.indexOf(a.size) - sizeOrder.indexOf(b.size);
-                                    })
-                                    .map((variant) => {
-                                        const hasStock = variant.stock > 0;
-                                        const isSelected = selectedSize === variant.size;
-
-                                        return (
-                                            <button
-                                                key={variant.id}
-                                                type="button"
-                                                onClick={() => setSelectedSize(variant.size)}
-                                                className={`py-2.5 border text-xs transition-all relative ${
-                                                    isSelected
-                                                        ? 'bg-black text-white border-black '
-                                                        : hasStock
-                                                        ? 'bg-white text-black border-[#e5e5e5] hover:border-black'
-                                                        : 'bg-white text-[#828283] border-[#e5e5e5] line-through cursor-not-allowed'
-                                                }`}
-                                            >
-                                                {variant.size}
-                                                {!hasStock && (
-                                                    <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 text-[6px] text-red-500/80 ">
-                                                        SOLD
-                                                    </span>
-                                                )}
-                                            </button>
-                                        )
-                                    })
-                            ) : (
-                                <p className="text-xs text-[#828283] col-span-4">[ NO SIZES DISPLAYED ]</p>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Khối Chi tiết & Bảo quản */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-sm pt-4 border-t border-[#e5e5e5] text-xs tracking-[0.05em] text-[#555] leading-relaxed">
-                        <div className="space-y-2">
-                            <p className="text-black text-xs tracking-[0.05em] uppercase">PRODUCT DETAILS</p>
-                            <ul className="space-y-1 list-none pl-0">
-                                <li className="flex items-start"><span className="text-[#828283] mr-1.5">•</span> VẢI MESH HAI LỚP DÀY DẶN.</li>
-                                <li className="flex items-start"><span className="text-[#828283] mr-1.5">•</span> KẾT CẤU LƯỚI THOÁNG KHÍ.</li>
-                                <li className="flex items-start"><span className="text-[#828283] mr-1.5">•</span> TÚI HAI BÊN SÂU VÀ TIỆN DỤNG.</li>
-                            </ul>
-                        </div>
-
-                        <div className="space-y-2">
-                            <p className="text-black text-xs tracking-[0.05em] uppercase">CARE INSTRUCTIONS</p>
-                            <ul className="space-y-1 list-none pl-0">
-                                <li className="flex items-start"><span className="text-[#828283] mr-1.5">•</span> GIẠT LẠNH.</li>
-                                <li className="flex items-start"><span className="text-[#828283] mr-1.5">•</span> KHÔNG TẨY.</li>
-                                <li className="flex items-start"><span className="text-[#828283] mr-1.5">•</span> PHƠI TỰ NHIÊN.</li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    {/* 🔢 5. SỐ LƯỢNG MUA (BỊ GIỚI HẠN BỞI MAX STOCK TRONG DB) */}
-                    <div className="space-y-3 pt-2 border-t border-[#e5e5e5]">
-                        <div className="flex justify-between items-center max-w-xs">
-                            <label className="text-xs tracking-[0.05em] text-[#828283] uppercase block">QUANTITY:</label>
-                            {product && (
-                                <span className="text-xs text-[#828283] uppercase">
-                                    {/* [ STOCK: {maxStockAvailable} PIECES ] */}
-                                </span>
-                            )}
-                        </div>
-                        <div className="flex items-center border border-[#e5e5e5] w-32 bg-white">
-                            <button
-                                type="button"
-                                onClick={() => setQuantity(q => Math.max(1, q - 1))}
-                                disabled={isSelectedSizeOutOfStock}
-                                className="w-10 py-2 text-xs text-[#555] hover:text-black border-r border-[#e5e5e5] focus:outline-none disabled:opacity-30 disabled:cursor-not-allowed"
-                            >
-                                -
-                            </button>
-                            <span className="flex-1 text-center text-xs text-black">
-                                {quantity}
-                            </span>
-                            <button
-                                type="button"
-                                onClick={() => setQuantity(q => Math.min(maxStockAvailable, q + 1))}
-                                disabled={isSelectedSizeOutOfStock || quantity >= maxStockAvailable}
-                                className="w-10 py-2 text-xs text-[#555] hover:text-black border-l border-[#e5e5e5] focus:outline-none disabled:opacity-30 disabled:cursor-not-allowed"
-                            >
-                                +
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* 🛒 6. NÚT ĐẶT HÀNG (THAY ĐỔI THEO TRẠNG THÁI HẾT HÀNG) */}
-                    <div>
-                        <motion.button
-                            whileTap={!isSelectedSizeOutOfStock ? { scale: 0.98 } : {}}
-                            type="button"
-                            disabled={isSelectedSizeOutOfStock}
-                            onClick={handleLocalAddToCart}
-                            className={`w-full max-w-sm py-4 text-xs tracking-[0.05em] uppercase transition-colors duration-300 mt-2 ${
-                                isSelectedSizeOutOfStock
-                                    ? 'bg-[#f2f2f2] text-[#828283] cursor-not-allowed line-through'
-                                    : 'bg-black text-white hover:bg-[#333]'
-                            }`}
-                        >
-                            {isSelectedSizeOutOfStock 
-                                ? 'OUT OF STOCK' 
-                                : 'ADD TO CART'
-                            }
-                        </motion.button>
-                    </div>
-                </div>
-            </motion.div>
-
-            {/* 💻 POPUP MODAL SIZE CHART */}
-            <AnimatePresence>
-                {isOpenSizeChart && (
-                    <motion.div 
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        onClick={() => setIsOpenSizeChart(false)}
-                        className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 selection:bg-black selection:text-white"
-                    >
-                        <motion.div 
-                            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                            transition={{ type: "spring", duration: 0.5 }}
-                            onClick={(e) => e.stopPropagation()}
-                            className="bg-white border border-[#e5e5e5] w-full max-w-2xl p-6 md:p-8 space-y-6 relative text-black text-xs tracking-[0.05em]"
-                        >
-                            <button 
-                                onClick={() => setIsOpenSizeChart(false)}
-                                className="absolute top-4 right-4 text-[#828283] hover:text-black text-sm focus:outline-none"
-                            >
-                                [ X ]
-                            </button>
-
-                            <div className="border-b border-[#e5e5e5] pb-2">
-                                <h3 className="text-sm tracking-[0.05em] uppercase">PRODUCT SIZE SPECIFICATIONS</h3>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div className="space-y-2">
-                                    <p className="text-xs text-[#828283] uppercase">CLOTHING MEASUREMENTS (cm)</p>
-                                    <div className="border border-[#e5e5e5] overflow-hidden">
-                                        <table className="w-full text-left border-collapse">
-                                            <thead>
-                                                <tr className="border-b border-[#e5e5e5] bg-[#f7f7f7] text-xs text-[#555]">
-                                                    <th className="p-2 ">SIZE</th>
-                                                    <th className="p-2 ">WIDTH</th>
-                                                    <th className="p-2 ">LENGTH</th>
-                                                    <th className="p-2 ">BOTTOM</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr className="border-b border-[#e5e5e5] hover:bg-[#f7f7f7]">
-                                                    <td className="p-2 text-black">M</td>
-                                                    <td className="p-2 text-black">33 - 50</td>
-                                                    <td className="p-2 text-black">46</td>
-                                                    <td className="p-2 text-black">31</td>
-                                                </tr>
-                                                <tr className="border-b border-[#e5e5e5] hover:bg-[#f7f7f7]">
-                                                    <td className="p-2 text-black">L</td>
-                                                    <td className="p-2 text-black">35 - 52</td>
-                                                    <td className="p-2 text-black">48</td>
-                                                    <td className="p-2 text-black">33</td>
-                                                </tr>
-                                                <tr className="border-b border-[#e5e5e5] hover:bg-[#f7f7f7]">
-                                                    <td className="p-2 text-black">XL</td>
-                                                    <td className="p-2 text-black">37 - 54</td>
-                                                    <td className="p-2 text-black">50</td>
-                                                    <td className="p-2 text-black">35</td>
-                                                </tr>
-                                                <tr className="hover:bg-[#f7f7f7]">
-                                                    <td className="p-2 text-black">XXL</td>
-                                                    <td className="p-2 text-black">39 - 56</td>
-                                                    <td className="p-2 text-black">52</td>
-                                                    <td className="p-2 text-black">37</td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <p className="text-xs text-[#828283] uppercase">BODY RECOMMENDATIONS</p>
-                                    <div className="border border-[#e5e5e5] overflow-hidden">
-                                        <table className="w-full text-left border-collapse">
-                                            <thead>
-                                                <tr className="border-b border-[#e5e5e5] bg-[#f7f7f7] text-xs text-[#555]">
-                                                    <th className="p-2 ">SIZE</th>
-                                                    <th className="p-2 ">HEIGHT (cm)</th>
-                                                    <th className="p-2 ">WEIGHT (kg)</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr className="border-b border-[#e5e5e5] hover:bg-[#f7f7f7]">
-                                                    <td className="p-2 text-black">M</td>
-                                                    <td className="p-2 text-black">163 - 169</td>
-                                                    <td className="p-2 text-black">55 - 64</td>
-                                                </tr>
-                                                <tr className="border-b border-[#e5e5e5] hover:bg-[#f7f7f7]">
-                                                    <td className="p-2 text-black">L</td>
-                                                    <td className="p-2 text-black">170 - 176</td>
-                                                    <td className="p-2 text-black">65 - 74</td>
-                                                </tr>
-                                                <tr className="border-b border-[#e5e5e5] hover:bg-[#f7f7f7]">
-                                                    <td className="p-2 text-black">XL</td>
-                                                    <td className="p-2 text-black">177 - 183</td>
-                                                    <td className="p-2 text-black">75 - 84</td>
-                                                </tr>
-                                                <tr className="hover:bg-[#f7f7f7]">
-                                                    <td className="p-2 text-black">XXL</td>
-                                                    <td className="p-2 text-black">184 - 190</td>
-                                                    <td className="p-2 text-black">85 - 95</td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-[#e5e5e5]">
-                                <div className="w-32 h-32 flex-shrink-0 bg-[#f7f7f7] p-2 border border-[#e5e5e5] rounded">
-                                    <svg viewBox="0 0 100 100" className="w-full h-full stroke-zinc-500 fill-none stroke-1">
-                                        <path d="M 25,25 Q 50,28 75,25 L 72,32 Q 50,35 28,32 Z" className="stroke-zinc-400" />
-                                        <path d="M 25,25 L 15,80 L 45,85 L 50,60 L 55,85 L 85,80 L 75,25" />
-                                        <path d="M 15,80 Q 30,82 45,85 M 55,85 Q 70,82 85,80" className="stroke-zinc-600 stroke-dashed" />
-                                        <text x="50" y="21" textAnchor="middle" className="fill-[#828283] text-[6px] ">WIDTH</text>
-                                        <text x="86" y="55" textAnchor="middle" className="fill-[#828283] text-[6px] " transform="rotate(78, 86, 55)">LENGTH</text>
-                                        <text x="30" y="93" textAnchor="middle" className="fill-[#828283] text-[6px] ">BOTTOM</text>
-                                        <path d="M 25,15 L 75,15 M 25,15 L 29,12 M 25,15 L 29,18 M 75,15 L 71,12 M 75,15 L 71,18" className="stroke-zinc-600" />
-                                    </svg>
-                                </div>
-                                <div className="flex-1 text-xs text-[#828283] space-y-1">
-                                    <p className="text-[#555] ">* NOTE:</p>
-                                    <p>Bảng size mang tính chất tham khảo dựa trên form dáng tiêu chuẩn.</p>
-                                    <p>Vui lòng liên hệ trực tiếp với shop để được hỗ trợ tư vấn số đo chính xác nhất theo trạng thái cơ thể của bạn.</p>
-                                </div>
-                            </div>
-                        </motion.div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-        </motion.div>
+      <div aria-busy="true" className="pt-12 grid md:grid-cols-2 gap-0.5">
+        <div className="aspect-[4/5] bg-[#f7f7f7] animate-pulse" />
+      </div>
     )
+  }
+
+  const product = products.find((p) => p.id === Number(id))
+
+  if (!product) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4">
+        <p className="text-[#828283]">{status === 'error' ? 'Could not load product' : 'Product not found'}</p>
+        <Link href="/store" className="uppercase underline underline-offset-2">Back to store</Link>
+      </div>
+    )
+  }
+
+  const rack = RACK_IMAGES[product.id]
+  const gallery = rack ? [rack.side, rack.front] : []
+
+  return (
+    <div className="pt-12 text-[13px] leading-4 md:text-xs md:leading-[15px]">
+      {/* Desktop: ảnh chính | thông tin, bên dưới là các ảnh còn lại. Mobile: ảnh, thông tin, lưới 2 cột */}
+      <div className="grid md:grid-cols-2 gap-0.5">
+        <div className="aspect-[4/5] bg-[#f7f7f7]">
+          <img src={product.image_url} alt={product.description} className="w-full h-full object-contain" />
+        </div>
+        <ProductInfo key={product.id} product={product} />
+      </div>
+
+      {gallery.length > 0 && (
+        <div className="mt-0.5 grid grid-cols-2 gap-0.5">
+          {gallery.map((src) => (
+            <div key={src} className="aspect-[4/5] bg-[#f7f7f7]">
+              <img src={src} alt={product.description} loading="lazy" className="w-full h-full object-contain p-[8%]" />
+            </div>
+          ))}
+        </div>
+      )}
+
+      <RecommendedProducts products={products.filter((p) => p.id !== product.id)} />
+    </div>
+  )
 }

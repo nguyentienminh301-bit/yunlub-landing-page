@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+// Import tĩnh để URL ảnh có mã hash, thay ảnh là trình duyệt tải bản mới ngay
+import cabinetClosed from '../public/cabinet-closed.webp'
+import cabinetOpen from '../public/cabinet-open.webp'
 
 // Thời gian cho khách thấy cửa hé trên màn hình cảm ứng (không có hover) trước khi vào store
 const TOUCH_OPEN_DELAY = 450
@@ -35,10 +38,10 @@ export default function WardrobeIntro() {
         href="/store"
         onClick={handleClick}
         aria-label="Mở tủ đồ và vào cửa hàng Yunlub Gallery"
-        className="group relative block aspect-[635/1090] w-[min(85vw,50vh)] outline-none focus-visible:ring-1 focus-visible:ring-white/60"
+        className="group relative block aspect-[928/1602] w-[min(85vw,50vh)] outline-none focus-visible:ring-1 focus-visible:ring-white/60"
       >
         <Image
-          src="/wardrobe-closed.webp"
+          src={cabinetClosed}
           alt=""
           fill
           sizes={IMAGE_SIZES}
@@ -48,7 +51,7 @@ export default function WardrobeIntro() {
         />
         {/* Hai ảnh cùng khung hình nên chỉ cần hiện ảnh hé cửa đè lên ảnh đóng */}
         <Image
-          src="/wardrobe-open.webp"
+          src={cabinetOpen}
           alt=""
           fill
           sizes={IMAGE_SIZES}

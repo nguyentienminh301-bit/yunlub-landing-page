@@ -1,11 +1,21 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { formatPrice, RACK_IMAGES, type Product } from './catalog'
 import styles from './ClosetRail.module.css'
 
 const HANGER_COUNT = 7
+
+// Mạng chậm thì chỉ chờ ảnh tối đa chừng này rồi vẫn cho đồ trượt vào
+const IMAGE_WAIT = 2500
+
+const loadImage = (src: string) =>
+  new Promise<void>((resolve) => {
+    const img = new Image()
+    img.onload = img.onerror = () => resolve()
+    img.src = src
+  })
 
 function Garment({ product, view }: { product: Product; view: 'front' | 'side' }) {
   const rack = RACK_IMAGES[product.id]
@@ -25,6 +35,24 @@ function Garment({ product, view }: { product: Product; view: 'front' | 'side' }
 
 export default function ClosetRail({ products }: { products: Product[] }) {
   const [active, setActive] = useState(Math.floor(HANGER_COUNT / 2))
+  // loading: chờ ảnh → entering: từng món trượt từ phải sang → settled: món ở giữa xoay ra, bắt đầu tương tác
+  const [phase, setPhase] = useState<'loading' | 'entering' | 'settled'>('loading')
+
+  useEffect(() => {
+    if (!products.length) return
+    let cancelled = false
+    const sources = products.slice(0, HANGER_COUNT).flatMap((product) => {
+      const rack = RACK_IMAGES[product.id]
+      return rack ? [rack.front, rack.side] : [product.image_url, '/rack/hanger.webp']
+    })
+    const timeout = new Promise<void>((resolve) => setTimeout(resolve, IMAGE_WAIT))
+    Promise.race([Promise.all(sources.map(loadImage)), timeout]).then(() => {
+      if (!cancelled) setPhase('entering')
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [products])
 
   // Brand còn ít mẫu thì treo lặp lại cho đầy sào, đủ 7 mẫu thì mỗi móc một mẫu
   const hangers = products.length
@@ -41,13 +69,18 @@ export default function ClosetRail({ products }: { products: Product[] }) {
     >
       <div className={styles.rod} />
 
-      <div className={styles.rail}>
+      <div className={`${styles.rail} ${styles[phase]}`}>
         {hangers.map((product, i) => (
           <Link
             key={i}
             href={`/store/${product.id}`}
             aria-label={product.description}
-            className={`${styles.item} ${i === active ? styles.active : ''}`}
+            className={`${styles.item} ${i === active ? styles.wide : ''} ${phase === 'settled' && i === active ? styles.active : ''}`}
+            style={{ '--i': i } as React.CSSProperties}
+            onAnimationEnd={(e) => {
+              // Bỏ qua animation đung đưa nổi lên từ món đồ bên trong
+              if (i === HANGER_COUNT - 1 && e.target === e.currentTarget) setPhase('settled')
+            }}
             onPointerEnter={(e) => {
               if (e.pointerType === 'mouse') setActive(i)
             }}
