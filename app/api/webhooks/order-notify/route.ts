@@ -7,7 +7,7 @@ const esc = (value: unknown) =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
-type Item = { name?: string; size?: string; qty?: number; quantity?: number };
+type Item = { name?: string; size?: string; quantity?: number };
 
 export async function POST(req: Request) {
   try {
@@ -19,37 +19,41 @@ export async function POST(req: Request) {
 
     const { type, record, old_record } = await req.json();
 
-    // 2. Điều kiện gửi thông báo (không phân biệt hoa/thường)
-    const method = String(record?.payment_method ?? '').toLowerCase();
+    // 2. Gửi khi có đơn mới (COD lẫn BANK), hoặc khi đơn được chuyển sang 'paid'
+    const method = String(record?.payment_method ?? '').toUpperCase();
     const newStatus = String(record?.status ?? '').toLowerCase();
     const oldStatus = String(old_record?.status ?? '').toLowerCase();
 
-    const isNewCod = type === 'INSERT' && method === 'cod';
+    const isNewOrder = type === 'INSERT';
     const isPaid = type === 'UPDATE' && oldStatus !== 'paid' && newStatus === 'paid';
 
-    if (!isNewCod && !isPaid) {
+    if (!isNewOrder && !isPaid) {
       return NextResponse.json({ skipped: true, reason: 'Status condition not met' });
     }
 
     // 3. Định dạng tin nhắn
-    const badge = isPaid ? '💰 ĐÃ THANH TOÁN' : '📦 ĐƠN COD MỚI (Chờ xác nhận)';
-    const total = Number(record.total_price ?? 0).toLocaleString('vi-VN');
+    let badge = `🛒 ĐƠN MỚI (${esc(method || 'Không rõ thanh toán')})`;
+    if (isPaid) badge = '💰 ĐÃ THANH TOÁN';
+    else if (method === 'COD') badge = '📦 ĐƠN COD MỚI (Chờ xác nhận)';
+    else if (method === 'BANK') badge = '🏦 ĐƠN CHUYỂN KHOẢN MỚI (Cần kiểm tra tiền đã vào chưa)';
+
+    const total = Number(record.total_amount ?? 0).toLocaleString('vi-VN');
 
     let itemsList = 'Xem chi tiết trong Admin';
     if (Array.isArray(record.items)) {
       itemsList = record.items
-        .map((item: Item) => {
-          const qty = item.qty ?? item.quantity ?? 1;
-          return `• ${esc(item.name || 'Sản phẩm')} (${esc(item.size || 'Freesize')}) x${qty}`;
-        })
+        .map(
+          (item: Item) =>
+            `• ${esc(item.name || 'Sản phẩm')} (${esc(item.size || 'Freesize')}) x${esc(item.quantity ?? 1)}`
+        )
         .join('\n');
     }
 
     const message = [
       `<b>${badge}</b>`,
-      `Mã đơn: <b>#${esc(record.order_code || record.id)}</b>`,
+      `Mã đơn: <b>#${esc(record.id)}</b>`,
       `Tổng tiền: <b>${total}đ</b>`,
-      `Khách: ${esc(record.customer_name || 'N/A')}`,
+      `Khách: ${esc(record.full_name || 'N/A')}`,
       `SĐT: <code>${esc(record.phone || 'N/A')}</code>`,
       `\n<b>Sản phẩm:</b>\n${itemsList}`,
     ].join('\n');
