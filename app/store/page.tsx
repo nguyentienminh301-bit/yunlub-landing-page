@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
 import ClosetRail from './ClosetRail'
+import InstagramFeed from './InstagramFeed'
 import { formatPrice, isOutOfStock, RACK_IMAGES, type Product } from './catalog'
 
 const normalize = (value: string | null | undefined) => value?.toLowerCase().replace(/\s+/g, '') ?? ''
@@ -107,6 +108,8 @@ function Store() {
           </div>
         )}
       </section>
+
+      <InstagramFeed />
     </>
   )
 }

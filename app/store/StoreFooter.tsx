@@ -2,8 +2,7 @@
 
 import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
-
-const INSTAGRAM_URL = 'https://www.instagram.com/yunlubgallery/'
+import { INSTAGRAM_URL } from './instagram'
 
 export default function StoreFooter() {
   const [loading, setLoading] = useState(false)
