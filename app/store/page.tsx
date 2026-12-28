@@ -21,8 +21,8 @@ function matchesCategory(product: Product, category: string) {
 function ProductCard({ product }: { product: Product }) {
   const hoverImage = RACK_IMAGES[product.id]?.side
   return (
-    <Link href={`/store/${product.id}`} className="group block mb-5">
-      <div className="relative aspect-[100/128] bg-[#f7f7f7] overflow-hidden">
+    <Link href={`/store/${product.id}`} className="group block">
+      <div className="relative aspect-square overflow-hidden">
         <img
           src={product.image_url}
           alt={product.description}
@@ -33,18 +33,13 @@ function ProductCard({ product }: { product: Product }) {
             src={hoverImage}
             alt=""
             loading="lazy"
-            className="absolute inset-0 w-full h-full object-contain p-[8%] opacity-0 md:group-hover:opacity-100"
+            className="absolute inset-0 w-full h-full object-contain p-[4%] opacity-0 md:group-hover:opacity-100"
           />
         )}
-        {isOutOfStock(product) && <span className="absolute left-3 bottom-2">Out of Stock</span>}
+        {isOutOfStock(product) && <span className="absolute left-0 bottom-0 text-[#828283]">Out of Stock</span>}
       </div>
-      <div className="px-3 pt-2.5 flex justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="uppercase">{product.description}</h2>
-          <p className="text-[#828283]">{product.category}</p>
-        </div>
-        <span>{formatPrice(product.price)}</span>
-      </div>
+      <h2 className="mt-5 md:mt-8 uppercase">{product.description}</h2>
+      <p className="mt-1.5">{formatPrice(product.price)}</p>
     </Link>
   )
 }
@@ -87,11 +82,11 @@ function Store() {
           </div>
         )}
 
-        {/* Một hàng lưới 2 cột (mobile) / 4 cột, sát nhau không khoảng cách */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+        {/* Lưới 2 cột (mobile) / 4 cột (từ md), nền trắng, có khoảng cách giữa các sản phẩm */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 md:gap-x-[3vw] gap-y-10 md:gap-y-16 px-4 md:px-[4vw] pt-8 md:pt-10 md:text-[13px]">
           {status === 'loading'
             ? [1, 2, 3, 4].map((i) => (
-                <div key={i} className="aspect-[100/128] mb-14 bg-[#f7f7f7] animate-pulse" />
+                <div key={i} className="aspect-square mb-14 bg-[#f7f7f7] animate-pulse" />
               ))
             : visible.map((product) => <ProductCard key={product.id} product={product} />)}
         </div>

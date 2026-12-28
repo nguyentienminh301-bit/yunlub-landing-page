@@ -1,6 +1,6 @@
 'use client'
 
-import React, { createContext, useContext, useState, useEffect } from 'react'
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react'
 
 export interface CartItem {
     id: string
@@ -12,6 +12,14 @@ export interface CartItem {
     quantity: number
 }
 
+// Sản phẩm vừa được thêm; `seq` tăng mỗi lần thêm để animation chạy lại được
+export interface LastAdded {
+    key: string
+    seq: number
+}
+
+export const cartItemKey = (item: Pick<CartItem, 'id' | 'size'>) => `${item.id}-${item.size}`
+
 interface CartContextType {
     cartItems: CartItem[]
     totalCartPrice: number
@@ -22,6 +30,7 @@ interface CartContextType {
     clearCart: () => void
     isOpenCart: boolean
     setIsOpenCart: (open: boolean) => void
+    lastAdded: LastAdded | null
     isMounted: boolean
 }
 
@@ -35,7 +44,9 @@ export const useCart = () => {
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
     const [cartItems, setCartItems] = useState<CartItem[]>([])
-    const [isOpenCart, setIsOpenCart] = useState(false)
+    const [isOpenCart, setOpen] = useState(false)
+    const [lastAdded, setLastAdded] = useState<LastAdded | null>(null)
+    const addSeq = useRef(0)
     const [isMounted, setIsMounted] = useState(false)
 
     // 💾 TẢI GIỎ HÀNG TỪ LOCALSTORAGE KHI TRANG KHỞI CHẠY
@@ -80,7 +91,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             // Nếu chưa tồn tại, thêm mới vào giỏ
             return [...prevItems, newItem]
         })
-        setIsOpenCart(true)
+        addSeq.current += 1
+        setLastAdded({ key: cartItemKey(newItem), seq: addSeq.current })
+        setOpen(true)
+    }
+
+    // Mở/đóng thủ công thì không phát lại animation "vừa thêm sản phẩm"
+    const setIsOpenCart = (open: boolean) => {
+        setLastAdded(null)
+        setOpen(open)
     }
 
     const removeItem = (indexToRemove: number) => {
@@ -112,6 +131,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             clearCart,
             isOpenCart,
             setIsOpenCart,
+            lastAdded,
             isMounted
         }}>
             {children}
