@@ -105,8 +105,8 @@ export default function CheckoutPage() {
     }
 
     const currentTotal = cartItems.reduce((total, item) => total + (item.priceNumber * item.quantity), 0)
-    const discountAmount = appliedVoucher ? (currentTotal * appliedVoucher.discount / 100) : 0
-    const finalTotal = currentTotal - discountAmount
+    const finalTotal = Math.round(currentTotal * (100 - (appliedVoucher?.discount ?? 0)) / 100)
+    const discountAmount = currentTotal - finalTotal
 
     const handleSubmitOrder = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -117,37 +117,29 @@ export default function CheckoutPage() {
 
         setLoading(true)
         try {
-            const orderPayload = {
-                full_name: (info.fullName || '').trim().toUpperCase(),
-                phone: (info.phone || '').trim(),
-                address: (info.address || '').trim().toUpperCase(),
-                note: (info.note || '').trim().toUpperCase(),
-                total_amount: finalTotal, // Đã dùng total sau khi giảm
-                payment_method: paymentMethod, 
-                status: paymentMethod === 'COD' ? 'PENDING_COD' : 'PENDING_TRANSFER',
-                items: cartItems,
-                created_at: new Date().toISOString(),
-                voucher_code: appliedVoucher?.code || null // Lưu voucher nếu có
-            }
-
-            const { data, error } = await supabase
-                .from('orders')
-                .insert([orderPayload])
-                .select() 
+            // Giá, tổng tiền, tồn kho và voucher đều do database kiểm tra và tính lại
+            const { data, error } = await supabase.rpc('create_order_and_decrement_stock', {
+                p_items: cartItems.map(item => ({
+                    product_id: Number(item.id),
+                    size: item.size,
+                    quantity: item.quantity,
+                })),
+                p_full_name: info.fullName,
+                p_phone: info.phone,
+                p_address: info.address,
+                p_payment_method: paymentMethod,
+                p_note: info.note,
+                p_voucher_code: appliedVoucher?.code ?? null,
+            })
 
             if (error) {
                 console.error("Supabase Error:", error)
-                throw error
+                // P0001 = lỗi nghiệp vụ do RPC báo (hết hàng, voucher đã dùng...)
+                showNotification(error.code === 'P0001' ? error.message : 'CÓ LỖI XẢY RA. VUI LÒNG THỬ LẠI!', 'error')
+                return
             }
 
-            if (appliedVoucher) {
-                await supabase
-                    .from('vouchers')
-                    .update({ is_used: true })
-                    .eq('id', appliedVoucher.voucherId)
-            }
-
-            setOrderFinalTotal(finalTotal);
+            setOrderFinalTotal(data.total_amount)
             setShowSuccess(true)
             clearCart()
             
@@ -299,7 +291,7 @@ export default function CheckoutPage() {
                                                             <div key={i} className="bg-black p-3 border border-zinc-900 space-y-3 hover:border-zinc-700 transition-colors">
                                                                 <div className="bg-white p-2 w-full aspect-square">
                                                                     <img
-                                                                        src={`https://img.vietqr.io/image/${account.bank_code}-${account.account_number}-compact2.png?amount=${currentTotal}&addInfo=YUNLUB ${info.phone || 'DONHANG'}&accountName=${encodeURIComponent(account.account_owner)}`}
+                                                                        src={`https://img.vietqr.io/image/${account.bank_code}-${account.account_number}-compact2.png?amount=${finalTotal}&addInfo=YUNLUB ${info.phone || 'DONHANG'}&accountName=${encodeURIComponent(account.account_owner)}`}
                                                                         alt="QR Payment"
                                                                         className="w-full h-full object-contain"
                                                                     />
@@ -450,8 +442,8 @@ export default function CheckoutPage() {
 
             {/* Custom Toast Notification (Giữ nguyên) */}
             {toast.show && (
-                <div className="fixed bottom-6 right-6 z-50 animate-slide-in-right">
-                   {/* ... Code Toast của bạn giữ nguyên ... */}
+                <div role="alert" className={`fixed bottom-6 inset-x-4 md:left-auto md:right-6 md:max-w-sm z-50 border bg-zinc-950 p-4 ${toast.type === 'error' ? 'border-red-500 text-red-400' : 'border-emerald-500 text-emerald-400'}`}>
+                    {toast.message}
                 </div>
             )}
         </div>

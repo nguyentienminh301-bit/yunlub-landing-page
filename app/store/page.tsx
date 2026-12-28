@@ -57,7 +57,7 @@ function Store() {
 
   useEffect(() => {
     const fetchProducts = async () => {
-      const { data, error } = await supabase.from('products').select('*, product_variants(stock)').order('id')
+      const { data, error } = await supabase.from('products').select('*').order('id')
       if (error) {
         console.error('Lỗi khi tải sản phẩm từ Supabase:', error)
         setStatus('error')

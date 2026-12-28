@@ -6,7 +6,7 @@ export interface Product {
   image_url: string
   description: string
   category: string
-  product_variants?: { stock: number }[]
+  stock: Record<string, number> // tồn kho theo size, vd { M: 10, L: 26 }
 }
 
 // Ảnh treo móc của từng sản phẩm (key = id trong bảng products).
@@ -22,7 +22,7 @@ export const RACK_IMAGES: Record<number, { front: string; side: string }> = {
 export const formatPrice = (price: number) => `${price?.toLocaleString('en-US')}₫`
 
 export const isOutOfStock = (product: Product) =>
-  !!product.product_variants?.length && product.product_variants.every((v) => v.stock <= 0)
+  Object.values(product.stock).every((quantity) => quantity <= 0)
 
 export const categoryHref = (category: string) =>
   category === 'All' ? '/store#products' : `/store?category=${encodeURIComponent(category)}#products`

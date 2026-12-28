@@ -5,13 +5,9 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
 import { useCart } from '../../CartProvider'
-import { formatPrice, RACK_IMAGES, type Product } from '../catalog'
+import { formatPrice, isOutOfStock, RACK_IMAGES, type Product } from '../catalog'
 import RecommendedProducts from './RecommendedProducts'
 import SizeGuide from './SizeGuide'
-
-interface ProductDetail extends Product {
-  product_variants: { id: number; size: string; stock: number }[]
-}
 
 const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
 
@@ -51,16 +47,16 @@ const TABS = [
   },
 ]
 
-function ProductInfo({ product }: { product: ProductDetail }) {
+function ProductInfo({ product }: { product: Product }) {
   const { addToCart } = useCart()
   const [selectedSize, setSelectedSize] = useState<string | null>(null)
   const [needsSize, setNeedsSize] = useState(false)
   const [activeTab, setActiveTab] = useState(0)
 
-  const variants = [...product.product_variants].sort(
-    (a, b) => SIZE_ORDER.indexOf(a.size) - SIZE_ORDER.indexOf(b.size)
+  const sizes = Object.entries(product.stock).sort(
+    ([a], [b]) => SIZE_ORDER.indexOf(a) - SIZE_ORDER.indexOf(b)
   )
-  const soldOut = variants.every((v) => v.stock <= 0)
+  const soldOut = isOutOfStock(product)
 
   const handleAddToCart = () => {
     if (!selectedSize) {
@@ -89,9 +85,9 @@ function ProductInfo({ product }: { product: ProductDetail }) {
 
         <div className="mt-4 flex items-start justify-between gap-4">
           <div role="group" aria-label="Size" className="-ml-1 flex flex-wrap gap-1">
-            {variants.map(({ id, size, stock }) => (
+            {sizes.map(([size, stock]) => (
               <button
-                key={id}
+                key={size}
                 type="button"
                 disabled={stock <= 0}
                 aria-pressed={selectedSize === size}
@@ -157,7 +153,7 @@ function ProductInfo({ product }: { product: ProductDetail }) {
 
 export default function ProductDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const [products, setProducts] = useState<ProductDetail[]>([])
+  const [products, setProducts] = useState<Product[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
 
   // Tải cả danh sách để dùng luôn cho mục Recommended products
@@ -165,7 +161,7 @@ export default function ProductDetailPage() {
     const fetchProducts = async () => {
       const { data, error } = await supabase
         .from('products')
-        .select('id, price, image_url, description, category, product_variants(id, size, stock)')
+        .select('id, price, image_url, description, category, stock')
         .order('id')
       if (error) {
         console.error('Lỗi khi tải chi tiết sản phẩm:', error)
