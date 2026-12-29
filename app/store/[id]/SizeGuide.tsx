@@ -1,31 +1,9 @@
 'use client'
 
 import { useRef } from 'react'
+import type { SizeTable } from '../catalog'
 
-const TABLES = [
-  {
-    title: 'Clothing measurements (cm)',
-    head: ['Size', 'Width', 'Length', 'Bottom'],
-    rows: [
-      ['M', '33 - 50', '46', '31'],
-      ['L', '35 - 52', '48', '33'],
-      ['XL', '37 - 54', '50', '35'],
-      ['XXL', '39 - 56', '52', '37'],
-    ],
-  },
-  {
-    title: 'Body recommendations',
-    head: ['Size', 'Height (cm)', 'Weight (kg)'],
-    rows: [
-      ['M', '163 - 169', '55 - 64'],
-      ['L', '170 - 176', '65 - 74'],
-      ['XL', '177 - 183', '75 - 84'],
-      ['XXL', '184 - 190', '85 - 95'],
-    ],
-  },
-]
-
-export default function SizeGuide() {
+export default function SizeGuide({ tables, showShortsDiagram }: { tables: SizeTable[]; showShortsDiagram: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null)
 
   return (
@@ -54,7 +32,7 @@ export default function SizeGuide() {
           </div>
 
           <div className="grid md:grid-cols-2 gap-8">
-            {TABLES.map((table) => (
+            {tables.map((table) => (
               <div key={table.title}>
                 <p className="mb-2 text-[#828283]">{table.title}</p>
                 <table className="w-full text-left">
@@ -80,16 +58,18 @@ export default function SizeGuide() {
           </div>
 
           <div className="mt-6 flex items-center gap-5">
-            <svg viewBox="0 0 100 100" aria-hidden="true" className="w-28 shrink-0 bg-[#f7f7f7] fill-none stroke-[#828283]">
-              <path d="M 25,25 Q 50,28 75,25 L 72,32 Q 50,35 28,32 Z" />
-              <path d="M 25,25 L 15,80 L 45,85 L 50,60 L 55,85 L 85,80 L 75,25" />
-              <path d="M 25,15 L 75,15 M 25,15 L 29,12 M 25,15 L 29,18 M 75,15 L 71,12 M 75,15 L 71,18" />
-              <g className="fill-black stroke-none text-[6px]" textAnchor="middle">
-                <text x="50" y="22">WIDTH</text>
-                <text x="86" y="55" transform="rotate(78, 86, 55)">LENGTH</text>
-                <text x="30" y="93">BOTTOM</text>
-              </g>
-            </svg>
+            {showShortsDiagram && (
+              <svg viewBox="0 0 100 100" aria-hidden="true" className="w-28 shrink-0 bg-[#f7f7f7] fill-none stroke-[#828283]">
+                <path d="M 25,25 Q 50,28 75,25 L 72,32 Q 50,35 28,32 Z" />
+                <path d="M 25,25 L 15,80 L 45,85 L 50,60 L 55,85 L 85,80 L 75,25" />
+                <path d="M 25,15 L 75,15 M 25,15 L 29,12 M 25,15 L 29,18 M 75,15 L 71,12 M 75,15 L 71,18" />
+                <g className="fill-black stroke-none text-[6px]" textAnchor="middle">
+                  <text x="50" y="22">WIDTH</text>
+                  <text x="86" y="55" transform="rotate(78, 86, 55)">LENGTH</text>
+                  <text x="30" y="93">BOTTOM</text>
+                </g>
+              </svg>
+            )}
             <div className="text-[#828283] space-y-1">
               <p>Bảng size mang tính chất tham khảo dựa trên form dáng tiêu chuẩn.</p>
               <p>Vui lòng liên hệ trực tiếp với shop để được hỗ trợ tư vấn số đo chính xác nhất theo trạng thái cơ thể của bạn.</p>

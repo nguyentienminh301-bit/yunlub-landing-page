@@ -6,15 +6,42 @@ import { supabase } from '../../lib/supabase'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion' // Thêm import này
 
+interface BankAccount {
+    id: number
+    bank_name: string
+    account_owner: string | null
+    account_number: string | null
+    bank_code: string | null
+}
+
+interface PlacedOrder {
+    id: number
+    total: number
+    method: 'COD' | 'BANK'
+    createdAt: number
+}
+
+// Đơn chuyển khoản được nhớ lại để khách lỡ đóng trang vẫn mở lại được mã QR.
+// Phải khớp với thời gian giữ hàng trong private.expire_unpaid_orders().
+const LAST_ORDER_KEY = 'yunlub_last_order'
+const HOLD_HOURS = 24
+
+function readLastOrder(): PlacedOrder | null {
+    try {
+        const order = JSON.parse(localStorage.getItem(LAST_ORDER_KEY) ?? 'null') as PlacedOrder | null
+        return order && Date.now() - order.createdAt < HOLD_HOURS * 3600_000 ? order : null
+    } catch {
+        return null
+    }
+}
+
 export default function CheckoutPage() {
     const router = useRouter()
-    const { cartItems, totalCartPrice, clearCart } = useCart()
+    const { cartItems, clearCart, isMounted: cartReady } = useCart()
     const [isMounted, setIsMounted] = useState(false)
     const [loading, setLoading] = useState(false)
-    const [showSuccess, setShowSuccess] = useState(false)
-    
-    const [bankAccounts, setBankAccounts] = useState<any[]>([]);
-    const [orderFinalTotal, setOrderFinalTotal] = useState(0);
+    const [placedOrder, setPlacedOrder] = useState<PlacedOrder | null>(null)
+    const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
 
     const [info, setInfo] = useState({ fullName: '', phone: '', address: '', note: '' })
     const [paymentMethod, setPaymentMethod] = useState<'COD' | 'BANK'>('COD')
@@ -28,7 +55,7 @@ export default function CheckoutPage() {
     const [voucherCode, setVoucherCode] = useState('')
     const [voucherLoading, setVoucherLoading] = useState(false)
     const [voucherMessage, setVoucherMessage] = useState<{ type: 'success' | 'error' | null; text: string }>({ type: null, text: '' })
-    const [appliedVoucher, setAppliedVoucher] = useState<{ code: string; discount: number; voucherId: string } | null>(null)
+    const [appliedVoucher, setAppliedVoucher] = useState<{ code: string; discount: number } | null>(null)
 
     useEffect(() => {
         const fetchBankAccounts = async () => {
@@ -40,6 +67,7 @@ export default function CheckoutPage() {
             if (error) console.error("Không thể tải thông tin ngân hàng:", error);
         };
         fetchBankAccounts();
+        setPlacedOrder(readLastOrder());
         setIsMounted(true);
     }, []);
 
@@ -68,32 +96,23 @@ export default function CheckoutPage() {
         try {
             const inputCode = voucherCode.trim().toUpperCase()
 
-            const { data: voucher, error } = await supabase
-                .from('vouchers')
-                .select('*')
-                .eq('code', inputCode)
-                .maybeSingle()
-
+            const { data, error } = await supabase.rpc('check_voucher', { p_code: inputCode })
             if (error) throw error
 
-            if (!voucher) {
-                setVoucherMessage({ type: 'error', text: '[ VOUCHER KHÔNG TỒN TẠI ]' })
+            if (data.status !== 'ok') {
+                const messages: Record<string, string> = {
+                    not_found: '[ VOUCHER KHÔNG TỒN TẠI ]',
+                    used: '[ VOUCHER ĐÃ ĐƯỢC SỬ DỤNG TRƯỚC ĐÓ ]',
+                    limited: '[ BẠN THỬ QUÁ NHIỀU LẦN — VUI LÒNG ĐỢI ÍT PHÚT ]',
+                }
+                setVoucherMessage({ type: 'error', text: messages[data.status] ?? '[ VOUCHER KHÔNG HỢP LỆ ]' })
                 return
             }
 
-            if (voucher.is_used) {
-                setVoucherMessage({ type: 'error', text: '[ VOUCHER ĐÃ ĐƯỢC SỬ DỤNG TRƯỚC ĐÓ ]' })
-                return
-            }
-
-            setAppliedVoucher({
-                code: inputCode,
-                discount: voucher.discount_percent,
-                voucherId: voucher.id,
-            })
+            setAppliedVoucher({ code: inputCode, discount: data.discount_percent })
             setVoucherMessage({
                 type: 'success',
-                text: `[ ĐÃ ÁP DỤNG MÃ GIẢM GIÁ ${voucher.discount_percent}% ]`
+                text: `[ ĐÃ ÁP DỤNG MÃ GIẢM GIÁ ${data.discount_percent}% ]`
             })
 
         } catch (err) {
@@ -118,7 +137,7 @@ export default function CheckoutPage() {
         setLoading(true)
         try {
             // Giá, tổng tiền, tồn kho và voucher đều do database kiểm tra và tính lại
-            const { data, error } = await supabase.rpc('create_order_and_decrement_stock', {
+            const { data, error } = await supabase.rpc('place_order', {
                 p_items: cartItems.map(item => ({
                     product_id: Number(item.id),
                     size: item.size,
@@ -139,10 +158,29 @@ export default function CheckoutPage() {
                 return
             }
 
-            setOrderFinalTotal(data.total_amount)
-            setShowSuccess(true)
+            // Voucher vừa bị dùng ở nơi khác: gỡ ra để khách xem lại giá trước khi đặt
+            if (!data.ok) {
+                setAppliedVoucher(null)
+                setVoucherMessage({ type: 'error', text: `[ ${data.message} ]` })
+                showNotification(data.message, 'error')
+                return
+            }
+
+            const order: PlacedOrder = {
+                id: data.order_id,
+                total: data.total_amount,
+                method: paymentMethod,
+                createdAt: Date.now(),
+            }
+            setPlacedOrder(order)
             clearCart()
-            
+            try {
+                if (order.method === 'BANK') localStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order))
+                else localStorage.removeItem(LAST_ORDER_KEY)
+            } catch {
+                // Trình duyệt chặn lưu trữ: đơn vẫn thành công, chỉ không mở lại được QR
+            }
+
         } catch (error) {
             console.error("Lỗi khi xử lý đơn hàng:", error)
             showNotification('CÓ LỖI XẢY RA. VUI LÒNG THỬ LẠI!', 'error')
@@ -151,20 +189,24 @@ export default function CheckoutPage() {
         }
     }
 
+    // Giỏ có hàng nghĩa là khách đang đặt đơn mới, không hiện lại đơn cũ
+    const successOrder = cartReady && cartItems.length === 0 ? placedOrder : null
+    const transferContent = `YUNLUB ${successOrder?.id}`
+
     return (
         <div className="min-h-screen bg-black text-white p-4 md:p-12 font-mono uppercase tracking-widest text-[11px] selection:bg-white selection:text-black relative overflow-x-hidden">
             <AnimatePresence mode="wait">
                 {/* ==================== SCREEN 1: MÀN HÌNH ĐẶT HÀNG THÀNH CÔNG ==================== */}
-                {showSuccess ? (
+                {successOrder ? (
                     <motion.div 
                         key="success-screen"
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0 }}
                         transition={{ duration: 0.4, ease: "easeOut" }}
-                        className="fixed inset-0 z-40 bg-black flex items-center justify-center p-4"
+                        className="fixed inset-0 z-40 bg-black flex overflow-y-auto p-4"
                     >
-                        <div className="w-full max-w-md bg-zinc-950 border border-emerald-500/30 p-8 text-center shadow-[0_0_50px_rgba(16,185,129,0.08)]">
+                        <div className="w-full max-w-md m-auto bg-zinc-950 border border-emerald-500/30 p-5 md:p-8 text-center shadow-[0_0_50px_rgba(16,185,129,0.08)]">
                             <motion.div 
                                 initial={{ scale: 0 }}
                                 animate={{ scale: 1 }}
@@ -182,14 +224,55 @@ export default function CheckoutPage() {
                             </p>
                             <div className="bg-black border border-zinc-900 p-4 mb-6 font-mono text-left space-y-2 text-[10px]">
                                 <div className="flex justify-between">
+                                    <span className="text-zinc-500">ORDER:</span>
+                                    <span className="text-white font-bold">#{successOrder.id}</span>
+                                </div>
+                                <div className="flex justify-between">
                                     <span className="text-zinc-500">METHOD:</span>
-                                    <span className="text-white font-bold">{paymentMethod === 'COD' ? 'COD (TIỀN MẶT)' : 'CHUYỂN KHOẢN TEAM'}</span>
+                                    <span className="text-white font-bold">{successOrder.method === 'COD' ? 'COD (TIỀN MẶT)' : 'CHUYỂN KHOẢN TEAM'}</span>
                                 </div>
                                 <div className="flex justify-between pt-2 border-t border-zinc-900">
                                     <span className="text-zinc-500">TOTAL:</span>
-                                    <span className="text-white font-bold">VND {orderFinalTotal.toLocaleString()}</span>
+                                    <span className="text-white font-bold">VND {successOrder.total.toLocaleString()}</span>
                                 </div>
                             </div>
+                            {successOrder.method === 'BANK' && successOrder.total > 0 && (
+                                <div className="mb-6 space-y-4 text-left">
+                                    <p className="text-zinc-300 leading-relaxed font-sans normal-case tracking-normal text-xs">
+                                        Quét mã QR hoặc chuyển khoản đúng số tiền và nội dung bên dưới. Đơn được giữ hàng trong {HOLD_HOURS} giờ;
+                                        sau thời gian này đơn chưa thanh toán sẽ tự hủy. Nếu bạn đã chuyển khoản thì không cần làm gì thêm.
+                                    </p>
+                                    <p className="text-[10px] text-zinc-500">
+                                        NỘI DUNG CHUYỂN KHOẢN:{' '}
+                                        <span className="bg-white text-black px-2 py-0.5 font-bold select-all">{transferContent}</span>
+                                    </p>
+                                    {bankAccounts.length === 0 && (
+                                        <p className="text-red-400 font-sans normal-case tracking-normal text-xs">
+                                            Chưa tải được thông tin tài khoản. Vui lòng tải lại trang, hoặc nhắn Instagram @yunlubgallery kèm mã đơn #{successOrder.id}.
+                                        </p>
+                                    )}
+                                    {bankAccounts.map((account) => (
+                                        <div key={account.id} className="bg-black p-3 border border-zinc-900 space-y-3">
+                                            <div className="bg-white p-2 w-full max-w-64 mx-auto aspect-square">
+                                                <img
+                                                    src={`https://img.vietqr.io/image/${account.bank_code}-${account.account_number}-compact2.png?${new URLSearchParams({
+                                                        amount: String(successOrder.total),
+                                                        addInfo: transferContent,
+                                                        accountName: account.account_owner ?? '',
+                                                    })}`}
+                                                    alt={`Mã QR chuyển khoản ${account.bank_name}`}
+                                                    className="w-full h-full object-contain"
+                                                />
+                                            </div>
+                                            <div className="space-y-1">
+                                                <p className="text-zinc-500 tracking-wider text-[9px]">{account.bank_name}</p>
+                                                <p className="text-white font-black font-mono text-xs select-all">{account.account_number}</p>
+                                                <p className="text-zinc-400 font-mono">CTK: {account.account_owner}</p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                             <button
                                 onClick={() => router.push('/store')}
                                 className="w-full bg-emerald-500 text-black py-3 text-[11px] font-black italic tracking-widest uppercase hover:bg-emerald-400 transition-colors"
@@ -225,19 +308,19 @@ export default function CheckoutPage() {
                                     {/* Các input fields giữ nguyên */}
                                     <div className="flex flex-col space-y-2">
                                         <label className="text-[9px] text-zinc-500 tracking-widest">FULL NAME *</label>
-                                        <input type="text" required value={info.fullName} onChange={e => setInfo(p => ({ ...p, fullName: e.target.value }))} placeholder="NGUYEN VAN A" className="bg-zinc-950 border border-zinc-900 p-3 text-xs text-white uppercase focus:outline-none focus:border-zinc-500 transition-colors" />
+                                        <input type="text" required maxLength={100} value={info.fullName} onChange={e => setInfo(p => ({ ...p, fullName: e.target.value }))} placeholder="NGUYEN VAN A" className="bg-zinc-950 border border-zinc-900 p-3 text-xs text-white uppercase focus:outline-none focus:border-zinc-500 transition-colors" />
                                     </div>
                                     <div className="flex flex-col space-y-2">
                                         <label className="text-[9px] text-zinc-500 tracking-widest">PHONE NUMBER *</label>
-                                        <input type="text" required value={info.phone} onChange={e => setInfo(p => ({ ...p, phone: e.target.value }))} placeholder="0901234567" className="bg-zinc-950 border border-zinc-900 p-3 text-xs text-white focus:outline-none focus:border-zinc-500 transition-colors" />
+                                        <input type="tel" required maxLength={20} value={info.phone} onChange={e => setInfo(p => ({ ...p, phone: e.target.value }))} placeholder="0901234567" className="bg-zinc-950 border border-zinc-900 p-3 text-xs text-white focus:outline-none focus:border-zinc-500 transition-colors" />
                                     </div>
                                     <div className="flex flex-col space-y-2">
                                         <label className="text-[9px] text-zinc-500 tracking-widest">SHIPPING ADDRESS *</label>
-                                        <input type="text" required value={info.address} onChange={e => setInfo(p => ({ ...p, address: e.target.value }))} placeholder="SO 1 LY TU TRONG, QUAN 1, HCMC" className="bg-zinc-950 border border-zinc-900 p-3 text-xs text-white uppercase focus:outline-none focus:border-zinc-500 transition-colors" />
+                                        <input type="text" required maxLength={300} value={info.address} onChange={e => setInfo(p => ({ ...p, address: e.target.value }))} placeholder="SO 1 LY TU TRONG, QUAN 1, HCMC" className="bg-zinc-950 border border-zinc-900 p-3 text-xs text-white uppercase focus:outline-none focus:border-zinc-500 transition-colors" />
                                     </div>
                                     <div className="flex flex-col space-y-2">
                                         <label className="text-[9px] text-zinc-500 tracking-widest">ORDER NOTE (OPTIONAL)</label>
-                                        <textarea rows={3} value={info.note} onChange={e => setInfo(p => ({ ...p, note: e.target.value }))} placeholder="GIAO GIO HANH CHINH..." className="bg-zinc-950 border border-zinc-900 p-3 text-xs text-white uppercase focus:outline-none focus:border-zinc-500 transition-colors resize-none" />
+                                        <textarea rows={3} maxLength={500} value={info.note} onChange={e => setInfo(p => ({ ...p, note: e.target.value }))} placeholder="GIAO GIO HANH CHINH..." className="bg-zinc-950 border border-zinc-900 p-3 text-xs text-white uppercase focus:outline-none focus:border-zinc-500 transition-colors resize-none" />
                                     </div>
 
                                     {/* CHỌN PHƯƠNG THỨC THANH TOÁN */}
@@ -283,37 +366,8 @@ export default function CheckoutPage() {
                                             >
                                                 <div className="p-4 bg-zinc-950 border border-zinc-900 space-y-4 mt-4 text-[10px]">
                                                     <p className="text-zinc-400 leading-relaxed font-sans normal-case text-xs">
-                                                        Vui lòng quét mã QR hoặc chuyển khoản chính xác số tiền vào tài khoản bên dưới:
+                                                        Mã QR và nội dung chuyển khoản sẽ hiện ngay sau khi bạn bấm Place order. Đơn được giữ hàng trong {HOLD_HOURS} giờ.
                                                     </p>
-
-                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                                                        {bankAccounts.map((account, i) => (
-                                                            <div key={i} className="bg-black p-3 border border-zinc-900 space-y-3 hover:border-zinc-700 transition-colors">
-                                                                <div className="bg-white p-2 w-full aspect-square">
-                                                                    <img
-                                                                        src={`https://img.vietqr.io/image/${account.bank_code}-${account.account_number}-compact2.png?amount=${finalTotal}&addInfo=YUNLUB ${info.phone || 'DONHANG'}&accountName=${encodeURIComponent(account.account_owner)}`}
-                                                                        alt="QR Payment"
-                                                                        className="w-full h-full object-contain"
-                                                                    />
-                                                                </div>
-
-                                                                <div className="space-y-1">
-                                                                    <p className="text-zinc-500 tracking-wider text-[9px]">{account.bank_name}</p>
-                                                                    <p className="text-white font-black font-mono text-xs">{account.account_number}</p>
-                                                                    <p className="text-zinc-400 font-mono">CTK: {account.account_owner}</p>
-                                                                </div>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-
-                                                    <div className="border-t border-zinc-900/60 pt-3">
-                                                        <p className="text-zinc-400 font-sans text-xs normal-case">
-                                                            Nội dung chuyển khoản (Tự động điền): <br />
-                                                            <span className="font-mono bg-white text-black px-2 py-0.5 font-bold uppercase inline-block mt-1">
-                                                                YUNLUB {info.phone ? info.phone.trim() : 'SĐT CỦA BẠN'}
-                                                            </span>
-                                                        </p>
-                                                    </div>
                                                 </div>
                                             </motion.div>
                                         )}

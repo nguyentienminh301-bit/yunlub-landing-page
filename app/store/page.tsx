@@ -1,14 +1,12 @@
 'use client'
 
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { supabase } from '../../lib/supabase'
 import ClosetRail from './ClosetRail'
 import InstagramFeed from './InstagramFeed'
-import { formatPrice, isOutOfStock, RACK_IMAGES, type Product } from './catalog'
-
-const normalize = (value: string | null | undefined) => value?.toLowerCase().replace(/\s+/g, '') ?? ''
+import { useProducts } from './ProductsProvider'
+import { formatPrice, isOutOfStock, normalize, type Product } from './catalog'
 
 function matchesCategory(product: Product, category: string) {
   const active = normalize(category)
@@ -19,13 +17,13 @@ function matchesCategory(product: Product, category: string) {
 }
 
 function ProductCard({ product }: { product: Product }) {
-  const hoverImage = RACK_IMAGES[product.id]?.side
+  const hoverImage = product.rack_side ?? product.images[0]
   return (
     <Link href={`/store/${product.id}`} className="group block">
       <div className="relative aspect-square overflow-hidden">
         <img
           src={product.image_url}
-          alt={product.description}
+          alt={product.name}
           className={`absolute inset-0 w-full h-full object-contain ${hoverImage ? 'md:group-hover:opacity-0' : ''}`}
         />
         {hoverImage && (
@@ -33,12 +31,12 @@ function ProductCard({ product }: { product: Product }) {
             src={hoverImage}
             alt=""
             loading="lazy"
-            className="absolute inset-0 w-full h-full object-contain p-[4%] opacity-0 md:group-hover:opacity-100"
+            className={`absolute inset-0 w-full h-full object-contain ${product.rack_side ? 'p-[4%]' : ''} opacity-0 md:group-hover:opacity-100`}
           />
         )}
         {isOutOfStock(product) && <span className="absolute left-0 bottom-0 text-[#828283]">Out of Stock</span>}
       </div>
-      <h2 className="mt-5 md:mt-8 uppercase">{product.description}</h2>
+      <h2 className="mt-5 md:mt-8 uppercase">{product.name}</h2>
       <p className="mt-1.5">{formatPrice(product.price)}</p>
     </Link>
   )
@@ -48,25 +46,10 @@ function Store() {
   const searchParams = useSearchParams()
   const category = searchParams.get('category') ?? ''
   const query = searchParams.get('q') ?? ''
-  const [products, setProducts] = useState<Product[]>([])
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
-
-  useEffect(() => {
-    const fetchProducts = async () => {
-      const { data, error } = await supabase.from('products').select('*').order('id')
-      if (error) {
-        console.error('Lỗi khi tải sản phẩm từ Supabase:', error)
-        setStatus('error')
-        return
-      }
-      setProducts(data ?? [])
-      setStatus('ready')
-    }
-    fetchProducts()
-  }, [])
+  const { products, status } = useProducts()
 
   const visible = products.filter(
-    (p) => matchesCategory(p, category) && p.description?.toLowerCase().includes(query.toLowerCase())
+    (p) => matchesCategory(p, category) && p.name.toLowerCase().includes(query.toLowerCase())
   )
   const filterLabel = query ? `“${query}”` : category
 

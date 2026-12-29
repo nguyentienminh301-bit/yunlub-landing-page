@@ -44,7 +44,7 @@ export default function RecommendedProducts({ products }: { products: Product[] 
               </div>
               <div className="px-4 md:px-2.5 pt-3.5 md:pt-2 md:flex md:justify-between md:gap-3">
                 <div className="min-w-0">
-                  <h3 className="uppercase">{product.description}</h3>
+                  <h3 className="uppercase">{product.name}</h3>
                   <p className="text-[#828283]">{product.category}</p>
                 </div>
                 <p className="mt-2 md:mt-0">{formatPrice(product.price)}</p>

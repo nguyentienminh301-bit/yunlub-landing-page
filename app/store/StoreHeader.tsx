@@ -4,13 +4,15 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useCart } from '../CartProvider'
-import { CATEGORIES, categoryHref } from './catalog'
+import { categoryHref, menuCategories } from './catalog'
+import { useProducts } from './ProductsProvider'
 
 const INSTAGRAM_URL = 'https://www.instagram.com/yunlubgallery/'
 
 export default function StoreHeader() {
   const { setIsOpenCart, isMounted, totalCartCount } = useCart()
   const router = useRouter()
+  const categories = menuCategories(useProducts().products)
   const isStoreHome = usePathname() === '/store'
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -55,7 +57,7 @@ export default function StoreHeader() {
           <div className="group h-full flex items-center">
             <Link href="/store#products" className="hover:opacity-60">Shop</Link>
             <div className="absolute top-full left-0 hidden group-hover:flex group-focus-within:flex flex-col gap-1.5 bg-white text-black pl-9 pr-12 py-4">
-              {CATEGORIES.map((cat) => (
+              {categories.map((cat) => (
                 <Link key={cat} href={categoryHref(cat)} className="hover:opacity-60">{cat}</Link>
               ))}
             </div>
@@ -102,7 +104,7 @@ export default function StoreHeader() {
 
       {menuOpen && (
         <nav className="md:hidden px-4 pb-6 flex flex-col text-[15px] leading-9">
-          {CATEGORIES.map((cat) => (
+          {categories.map((cat) => (
             <Link key={cat} href={categoryHref(cat)} onClick={() => setMenuOpen(false)}>{cat}</Link>
           ))}
           <a href="#" onClick={() => setMenuOpen(false)}>Archive</a>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { formatPrice, RACK_IMAGES, type Product } from './catalog'
+import { formatPrice, type Product } from './catalog'
 import styles from './ClosetRail.module.css'
 
 const HANGER_COUNT = 7
@@ -18,11 +18,11 @@ const loadImage = (src: string) =>
   })
 
 function Garment({ product, view }: { product: Product; view: 'front' | 'side' }) {
-  const rack = RACK_IMAGES[product.id]
+  const rack = view === 'front' ? product.rack_front : product.rack_side
   return (
     <span className={`${styles.face} ${styles[view]}`}>
       {rack ? (
-        <img src={rack[view]} alt="" draggable={false} />
+        <img src={rack} alt="" draggable={false} />
       ) : (
         <>
           <img src={product.image_url} alt="" draggable={false} className={styles.fallback} />
@@ -41,13 +41,17 @@ export default function ClosetRail({ products }: { products: Product[] }) {
   useEffect(() => {
     if (!products.length) return
     let cancelled = false
-    const sources = products.slice(0, HANGER_COUNT).flatMap((product) => {
-      const rack = RACK_IMAGES[product.id]
-      return rack ? [rack.front, rack.side] : [product.image_url, '/rack/hanger.webp']
-    })
+    const sources = products
+      .slice(0, HANGER_COUNT)
+      .flatMap((product) =>
+        product.rack_front && product.rack_side
+          ? [product.rack_front, product.rack_side]
+          : [product.image_url, '/rack/hanger.webp']
+      )
     const timeout = new Promise<void>((resolve) => setTimeout(resolve, IMAGE_WAIT))
     Promise.race([Promise.all(sources.map(loadImage)), timeout]).then(() => {
-      if (!cancelled) setPhase('entering')
+      // Danh sách được tải lại ngầm thì không chạy lại animation trượt vào
+      if (!cancelled) setPhase((current) => (current === 'loading' ? 'entering' : current))
     })
     return () => {
       cancelled = true
@@ -74,7 +78,7 @@ export default function ClosetRail({ products }: { products: Product[] }) {
           <Link
             key={i}
             href={`/store/${product.id}`}
-            aria-label={product.description}
+            aria-label={product.name}
             className={`${styles.item} ${i === active ? styles.wide : ''} ${phase === 'settled' && i === active ? styles.active : ''}`}
             style={{ '--i': i } as React.CSSProperties}
             onAnimationEnd={(e) => {
@@ -108,7 +112,7 @@ export default function ClosetRail({ products }: { products: Product[] }) {
               ←
             </button>
             <Link href={`/store/${current.id}`} className="uppercase text-center hover:opacity-60">
-              {current.description}
+              {current.name}
               <span className="ml-3">{formatPrice(current.price)}</span>
             </Link>
             <button type="button" onClick={() => step(1)} aria-label="Món tiếp theo" className="p-2 hover:opacity-60">

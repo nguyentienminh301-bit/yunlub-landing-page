@@ -1,51 +1,57 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { supabase } from '../../../lib/supabase'
 import { useCart } from '../../CartProvider'
-import { formatPrice, isOutOfStock, RACK_IMAGES, type Product } from '../catalog'
+import { useProducts } from '../ProductsProvider'
+import { formatPrice, isOutOfStock, normalize, sortSizes, type Product } from '../catalog'
 import RecommendedProducts from './RecommendedProducts'
 import SizeGuide from './SizeGuide'
 
-const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
+const SHIPPING_TAB = {
+  label: 'Shipping & returns',
+  content: (
+    <>
+      <p>Thanh toán khi nhận hàng (COD) hoặc chuyển khoản ngân hàng.</p>
+      <p className="mt-5">
+        Cần hỗ trợ về giao hàng hoặc đổi trả, vui lòng nhắn{' '}
+        <a
+          href="https://www.instagram.com/yunlubgallery/"
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-2 hover:opacity-60"
+        >
+          Instagram Yunlub Gallery
+        </a>
+        .
+      </p>
+    </>
+  ),
+}
 
-const TABS = [
-  {
-    label: 'Product information',
-    content: (
-      <>
-        <ul className="list-disc pl-3.5">
-          <li>Vải mesh hai lớp dày dặn</li>
-          <li>Kết cấu lưới thoáng khí</li>
-          <li>Túi hai bên sâu và tiện dụng</li>
-        </ul>
-        <p className="mt-5">Giặt lạnh. Không tẩy. Phơi tự nhiên.</p>
-      </>
-    ),
-  },
-  {
-    label: 'Shipping & returns',
-    content: (
-      <>
-        <p>Thanh toán khi nhận hàng (COD) hoặc chuyển khoản ngân hàng.</p>
-        <p className="mt-5">
-          Cần hỗ trợ về giao hàng hoặc đổi trả, vui lòng nhắn{' '}
-          <a
-            href="https://www.instagram.com/yunlubgallery/"
-            target="_blank"
-            rel="noreferrer"
-            className="underline underline-offset-2 hover:opacity-60"
-          >
-            Instagram Yunlub Gallery
-          </a>
-          .
-        </p>
-      </>
-    ),
-  },
-]
+function productTabs({ details, care }: Product) {
+  const lines = details?.split('\n').map((line) => line.trim()).filter(Boolean) ?? []
+  if (!lines.length && !care) return [SHIPPING_TAB]
+  return [
+    {
+      label: 'Product information',
+      content: (
+        <>
+          {lines.length > 0 && (
+            <ul className="list-disc pl-3.5">
+              {lines.map((line, i) => (
+                <li key={i}>{line}</li>
+              ))}
+            </ul>
+          )}
+          {care && <p className="mt-5 whitespace-pre-line">{care}</p>}
+        </>
+      ),
+    },
+    SHIPPING_TAB,
+  ]
+}
 
 function ProductInfo({ product }: { product: Product }) {
   const { addToCart } = useCart()
@@ -53,9 +59,8 @@ function ProductInfo({ product }: { product: Product }) {
   const [needsSize, setNeedsSize] = useState(false)
   const [activeTab, setActiveTab] = useState(0)
 
-  const sizes = Object.entries(product.stock).sort(
-    ([a], [b]) => SIZE_ORDER.indexOf(a) - SIZE_ORDER.indexOf(b)
-  )
+  const sizes = sortSizes(product.stock)
+  const tabs = productTabs(product)
   const soldOut = isOutOfStock(product)
 
   const handleAddToCart = () => {
@@ -65,10 +70,10 @@ function ProductInfo({ product }: { product: Product }) {
     }
     addToCart({
       id: String(product.id),
-      name: (product.description || 'PRODUCT').toUpperCase(),
+      name: product.name.toUpperCase(),
       price: `VND ${product.price.toLocaleString()}`,
       priceNumber: product.price,
-      image: product.image_url || '',
+      image: product.image_url,
       size: selectedSize,
       quantity: 1,
     })
@@ -78,7 +83,7 @@ function ProductInfo({ product }: { product: Product }) {
     <div className="px-4 pt-7 pb-14 md:px-7 md:py-10 md:flex md:items-center">
       <div className="w-full md:max-w-[312px]">
         <div className="flex justify-between gap-4">
-          <h1 className="uppercase">{product.description}</h1>
+          <h1 className="uppercase">{product.name}</h1>
           <p>{formatPrice(product.price)}</p>
         </div>
         <p className="text-[#828283]">{product.category}</p>
@@ -104,7 +109,12 @@ function ProductInfo({ product }: { product: Product }) {
             ))}
           </div>
           <div className="py-1 md:py-0.5">
-            <SizeGuide />
+            {product.size_guide.length > 0 && (
+              <SizeGuide
+                tables={product.size_guide}
+                showShortsDiagram={normalize(product.category) === 'shorts'}
+              />
+            )}
           </div>
         </div>
 
@@ -126,7 +136,7 @@ function ProductInfo({ product }: { product: Product }) {
         </p>
 
         <div role="tablist" className="mt-5 flex gap-3 md:gap-2">
-          {TABS.map((tab, i) => (
+          {tabs.map((tab, i) => (
             <button
               key={tab.label}
               type="button"
@@ -144,7 +154,7 @@ function ProductInfo({ product }: { product: Product }) {
           ))}
         </div>
         <div role="tabpanel" id="tab-panel" aria-labelledby={`tab-${activeTab}`} className="mt-5 min-h-28">
-          {TABS[activeTab].content}
+          {tabs[activeTab].content}
         </div>
       </div>
     </div>
@@ -153,26 +163,8 @@ function ProductInfo({ product }: { product: Product }) {
 
 export default function ProductDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const [products, setProducts] = useState<Product[]>([])
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
-
-  // Tải cả danh sách để dùng luôn cho mục Recommended products
-  useEffect(() => {
-    const fetchProducts = async () => {
-      const { data, error } = await supabase
-        .from('products')
-        .select('id, price, image_url, description, category, stock')
-        .order('id')
-      if (error) {
-        console.error('Lỗi khi tải chi tiết sản phẩm:', error)
-        setStatus('error')
-        return
-      }
-      setProducts(data ?? [])
-      setStatus('ready')
-    }
-    fetchProducts()
-  }, [])
+  // Danh sách dùng luôn cho mục Recommended products
+  const { products, status } = useProducts()
 
   if (status === 'loading') {
     return (
@@ -193,15 +185,15 @@ export default function ProductDetailPage() {
     )
   }
 
-  const rack = RACK_IMAGES[product.id]
-  const gallery = rack ? [rack.side, rack.front] : []
+  const rackImages = [product.rack_side, product.rack_front].filter((src) => src !== null)
+  const gallery = [...rackImages, ...product.images]
 
   return (
     <div className="pt-12 text-[13px] leading-4 md:text-xs md:leading-[15px]">
       {/* Desktop: ảnh chính | thông tin, bên dưới là các ảnh còn lại. Mobile: ảnh, thông tin, lưới 2 cột */}
       <div className="grid md:grid-cols-2 gap-0.5">
         <div className="aspect-[4/5] bg-[#f7f7f7]">
-          <img src={product.image_url} alt={product.description} className="w-full h-full object-contain" />
+          <img src={product.image_url} alt={product.name} className="w-full h-full object-contain" />
         </div>
         <ProductInfo key={product.id} product={product} />
       </div>
@@ -210,7 +202,7 @@ export default function ProductDetailPage() {
         <div className="mt-0.5 grid grid-cols-2 gap-0.5">
           {gallery.map((src) => (
             <div key={src} className="aspect-[4/5] bg-[#f7f7f7]">
-              <img src={src} alt={product.description} loading="lazy" className="w-full h-full object-contain p-[8%]" />
+              <img src={src} alt={product.name} loading="lazy" className={`w-full h-full object-contain ${rackImages.includes(src) ? 'p-[8%]' : ''}`} />
             </div>
           ))}
         </div>

@@ -73,7 +73,7 @@ export async function POST(req: Request) {
               [
                 {
                   text: 'Mở đơn trên Admin',
-                  url: `https://admin.yunlubgallery.com/orders/${record.id}`,
+                  url: `https://www.yunlubgallery.com/admin?order=${record.id}`,
                 },
               ],
             ],
