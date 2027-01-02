@@ -62,6 +62,7 @@ export default function StoreHeader() {
               ))}
             </div>
           </div>
+          <Link href="/store/policy" className="hover:opacity-60">Policy</Link>
           <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer" className="hover:opacity-60">Instagram</a>
         </nav>
 
@@ -108,6 +109,7 @@ export default function StoreHeader() {
             <Link key={cat} href={categoryHref(cat)} onClick={() => setMenuOpen(false)}>{cat}</Link>
           ))}
           <a href="#" onClick={() => setMenuOpen(false)}>Archive</a>
+          <Link href="/store/policy" onClick={() => setMenuOpen(false)}>Policy</Link>
           <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">Instagram</a>
           <Link href="/checkout">Checkout</Link>
         </nav>

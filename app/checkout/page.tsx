@@ -487,6 +487,14 @@ export default function CheckoutPage() {
                                         {/* Hiệu ứng trượt nền nhỏ cho nút button */}
                                         {!loading && <div className="absolute inset-0 bg-emerald-400 transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-300 -z-0"></div>}
                                     </button>
+                                    {/* Mở tab mới để khách không mất thông tin đang điền */}
+                                    <a
+                                        href="/store/policy"
+                                        target="_blank"
+                                        className="block text-center text-[10px] text-zinc-400 underline underline-offset-2 hover:text-white"
+                                    >
+                                        Chính sách đổi hàng & hoàn tiền
+                                    </a>
                                 </div>
                             </div>
                         </div>

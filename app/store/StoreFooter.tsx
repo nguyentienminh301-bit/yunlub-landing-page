@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { supabase } from '../../lib/supabase'
 import { INSTAGRAM_URL } from './instagram'
 
@@ -57,6 +58,7 @@ export default function StoreFooter() {
         <img src="/logo%20copy.svg" alt="Yunlub Gallery" className="h-14 w-auto col-span-2 md:col-span-1" />
         <div>
           <p className="uppercase tracking-[0.05em] mb-2">Help</p>
+          <Link href="/store/policy" className="block text-[#858585] hover:text-white">Exchange &amp; Refund Policy</Link>
           <a href="#" className="block text-[#858585] hover:text-white">Shipping Policy</a>
           <a href="#" className="block text-[#858585] hover:text-white">Terms of Service</a>
         </div>

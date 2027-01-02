@@ -14,6 +14,14 @@ const SHIPPING_TAB = {
   content: (
     <>
       <p>Thanh toán khi nhận hàng (COD) hoặc chuyển khoản ngân hàng.</p>
+      <ul className="mt-5 list-disc pl-3.5">
+        <li>Đổi size trong 7 ngày, khách chịu phí ship 2 chiều. Không áp dụng cho hàng giảm giá, mua bằng voucher, phụ kiện, đồ lót và tất.</li>
+        <li>Hàng lỗi, giao sai hoặc thiếu: Yunlub chịu 100% phí ship.</li>
+        <li>Hoàn tiền khi lỗi từ shop và hết hàng để đổi.</li>
+      </ul>
+      <p className="mt-2">
+        <Link href="/store/policy" className="underline underline-offset-2 hover:opacity-60">Xem chính sách đầy đủ</Link>
+      </p>
       <p className="mt-5">
         Cần hỗ trợ về giao hàng hoặc đổi trả, vui lòng nhắn{' '}
         <a
