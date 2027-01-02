@@ -7,6 +7,11 @@ const esc = (value: unknown) =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
+// Tiền đã về: đã nhận chuyển khoản, hoặc đã giao (COD thu tiền lúc giao).
+// Đơn chuyển khoản đang giao thì đã trả tiền từ trước. Giống isMoneyIn bên trang admin.
+const isMoneyIn = (status: string, method: string) =>
+  status === 'paid' || status === 'delivered' || (status === 'shipping' && method === 'BANK');
+
 type Item = { name?: string; size?: string; quantity?: number };
 
 export async function POST(req: Request) {
@@ -19,13 +24,13 @@ export async function POST(req: Request) {
 
     const { type, record, old_record } = await req.json();
 
-    // 2. Gửi khi có đơn mới (COD lẫn BANK), hoặc khi đơn được chuyển sang 'paid'
+    // 2. Gửi khi có đơn mới (COD lẫn BANK), hoặc đúng một lần khi tiền của đơn về
     const method = String(record?.payment_method ?? '').toUpperCase();
-    const newStatus = String(record?.status ?? '').toLowerCase();
-    const oldStatus = String(old_record?.status ?? '').toLowerCase();
+    const newStatus = String(record?.status ?? '').trim().toLowerCase();
+    const oldStatus = String(old_record?.status ?? '').trim().toLowerCase();
 
     const isNewOrder = type === 'INSERT';
-    const isPaid = type === 'UPDATE' && oldStatus !== 'paid' && newStatus === 'paid';
+    const isPaid = type === 'UPDATE' && !isMoneyIn(oldStatus, method) && isMoneyIn(newStatus, method);
 
     if (!isNewOrder && !isPaid) {
       return NextResponse.json({ skipped: true, reason: 'Status condition not met' });
@@ -33,7 +38,7 @@ export async function POST(req: Request) {
 
     // 3. Định dạng tin nhắn
     let badge = `🛒 ĐƠN MỚI (${esc(method || 'Không rõ thanh toán')})`;
-    if (isPaid) badge = '💰 ĐÃ THANH TOÁN';
+    if (isPaid) badge = method === 'COD' ? '💰 ĐÃ GIAO, ĐÃ NHẬN TIỀN COD' : '💰 ĐÃ THANH TOÁN';
     else if (method === 'COD') badge = '📦 ĐƠN COD MỚI (Chờ xác nhận)';
     else if (method === 'BANK') badge = '🏦 ĐƠN CHUYỂN KHOẢN MỚI (Cần kiểm tra tiền đã vào chưa)';
 
